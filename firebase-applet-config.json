@@ -3,7 +3,10 @@
   "appId": "1:874784692459:web:9958adfe7ecc12ea9446ae",
   "apiKey": "AIzaSyDnVRedbO6D6K6WBMqT6immHmXGzwohOAk",
   "authDomain": "sgx-content-hub.firebaseapp.com",
-  "firestoreDatabaseId": "(default)",
+  "firestoreDatabaseId": "ai-studio-sgx360studio-c748a87e-99df-4305-ae82-7ab43e94b5f0",
   "storageBucket": "sgx-content-hub.firebasestorage.app",
-  "messagingSenderId": "874784692459"
+  "messagingSenderId": "874784692459",
+  "measurementId": "",
+  "oAuthClientId": "874784692459-tpscp6pj0pejuunjh32sa07d8uns71u3.apps.googleusercontent.com",
+  "recaptchaSiteKey": ""
 }

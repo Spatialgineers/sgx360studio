@@ -8,24 +8,24 @@ import {
   collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, query, where, orderBy, onSnapshot, limit,
 } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 import { getStorage, ref, uploadBytesResumable, getDownloadURL, deleteObject } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js';
-import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js';
 
-// Configuración pública de la app web (no es secreta: la seguridad la ponen las reglas y las funciones).
-export const config = {
-  apiKey: 'AIzaSyDnVRedbO6D6K6WBMqT6immHmXGzwohOAk',
-  authDomain: 'sgx-content-hub.firebaseapp.com',
-  projectId: 'sgx-content-hub',
-  storageBucket: 'sgx-content-hub.firebasestorage.app',
-  messagingSenderId: '874784692459',
-  appId: '1:874784692459:web:9958adfe7ecc12ea9446ae',
-};
+// Configuración pública de la app web (no es secreta: la seguridad la ponen las reglas y el servidor).
+// Sale de firebase-applet-config.json, el mismo archivo que usa una app de AI Studio.
+export const config = await (await fetch('/firebase-applet-config.json')).json();
+const dbId = config.firestoreDatabaseId && config.firestoreDatabaseId !== '(default)' ? config.firestoreDatabaseId : undefined;
 
 export const app = initializeApp(config);
 export const auth = getAuth(app);
-export const fs = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+export const fs = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }, dbId);
 export const storage = getStorage(app);
-export const functions = getFunctions(app, 'us-central1');
-export const call = (name) => { const f = httpsCallable(functions, name, { timeout: 120000 }); return async (data) => (await f(data)).data; };
+/** Llama al servidor del Studio con la sesión del equipo. */
+export async function api(method, path, body) {
+  const token = await auth.currentUser?.getIdToken();
+  const r = await fetch(path, { method, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || `Error ${r.status}`), { code: j.code });
+  return j;
+}
 
 export function signIn() {
   const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });

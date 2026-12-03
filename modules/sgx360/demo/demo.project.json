@@ -1,0 +1,779 @@
+{
+ "version": 1,
+ "output": {
+  "width": 1600,
+  "height": 800,
+  "fps": 30,
+  "crf": 15.7,
+  "codec": "h264"
+ },
+ "clips": [
+  {
+   "id": "intro",
+   "kind": "title",
+   "name": "Intro",
+   "frames": 267,
+   "background": {
+    "mode": "gradient",
+    "top": "#1a3050",
+    "bottom": "#00000d",
+    "color": "#1a3050",
+    "strength": 1
+   }
+  },
+  {
+   "id": "c1",
+   "source": "demo_lajas_original.mp4",
+   "analysis": "demo.analysis.json",
+   "in": 0,
+   "out": 150,
+   "stabilize": {
+    "enabled": true,
+    "sigma": 20,
+    "horizon": 0.9
+   }
+  },
+  {
+   "id": "c2",
+   "source": "demo_lajas_original.mp4",
+   "analysis": "demo.analysis.json",
+   "in": 150,
+   "out": 270,
+   "stabilize": {
+    "enabled": true,
+    "sigma": 20,
+    "horizon": 0.9
+   }
+  },
+  {
+   "id": "outro",
+   "kind": "title",
+   "name": "Outro",
+   "frames": 537,
+   "background": {
+    "mode": "gradient",
+    "top": "#1a3050",
+    "bottom": "#00000d",
+    "color": "#1a3050",
+    "strength": 1
+   }
+  }
+ ],
+ "timeline": [
+  {
+   "clip": "intro"
+  },
+  {
+   "transition": {
+    "type": "portal_mesh",
+    "frames": 60,
+    "params": {
+     "shape": "sgx_gear"
+    }
+   }
+  },
+  {
+   "clip": "c1"
+  },
+  {
+   "transition": {
+    "type": "whip_pan",
+    "frames": 20,
+    "params": {}
+   }
+  },
+  {
+   "clip": "c2"
+  },
+  {
+   "transition": {
+    "type": "portal_mesh",
+    "frames": 48,
+    "params": {
+     "shape": "sgx_bolt"
+    }
+   }
+  },
+  {
+   "clip": "outro"
+  }
+ ],
+ "layers": [
+  {
+   "id": "e1",
+   "type": "effect",
+   "start": 0,
+   "end": 946,
+   "opacity": 0.9,
+   "fade_in": 15,
+   "fade_out": 15,
+   "props": {
+    "kind": "color",
+    "exposure": -0.05,
+    "contrast": 1.14,
+    "saturation": 0.92,
+    "temperature": 0.18
+   }
+  },
+  {
+   "id": "e2",
+   "type": "effect",
+   "start": 0,
+   "end": 946,
+   "opacity": 1,
+   "fade_in": 15,
+   "fade_out": 15,
+   "props": {
+    "kind": "vignette",
+    "strength": 0.5,
+    "inner_deg": 80,
+    "outer_deg": 160,
+    "lon_deg": 0,
+    "lat_deg": 0
+   }
+  },
+  {
+   "id": "t1",
+   "type": "text",
+   "start": 213,
+   "end": 332,
+   "opacity": 1,
+   "fade_in": 6,
+   "fade_out": 8,
+   "size_deg": 38,
+   "roll_deg": 0,
+   "anchor": {
+    "mode": "world",
+    "clip": "c1",
+    "shot": 0,
+    "lon_deg": -4,
+    "lat_deg": 38
+   },
+   "props": {
+    "text": "LAJAS \u00b7 PUERTO RICO",
+    "family": "\"Orbitron\", system-ui, sans-serif",
+    "weight": 700,
+    "color": "#fdcc0d",
+    "stroke": "#050505",
+    "stroke_width": 12,
+    "font_px": 140,
+    "anim_in": "pop",
+    "anim_out": "rise",
+    "anim_frames": 16
+   }
+  },
+  {
+   "id": "i1",
+   "type": "image",
+   "start": 207,
+   "end": 353,
+   "opacity": 1,
+   "fade_in": 8,
+   "fade_out": 8,
+   "size_deg": 6,
+   "roll_deg": 0,
+   "anchor": {
+    "mode": "track",
+    "clip": "c1",
+    "track": "win"
+   },
+   "props": {
+    "path": "brand/sgx-icon-y.png",
+    "anim_in": "zoom",
+    "anim_frames": 16
+   }
+  },
+  {
+   "id": "t2",
+   "type": "text",
+   "start": 217,
+   "end": 353,
+   "opacity": 1,
+   "fade_in": 8,
+   "fade_out": 8,
+   "size_deg": 14,
+   "roll_deg": 0,
+   "anchor": {
+    "mode": "track",
+    "clip": "c1",
+    "track": "tower"
+   },
+   "props": {
+    "text": "OBJETIVO 01\nTRACK \u00b7 ACTIVO",
+    "family": "\"Orbitron\", system-ui, sans-serif",
+    "weight": 400,
+    "color": "#00ddff",
+    "bg": "#050505",
+    "align": "left",
+    "font_px": 60,
+    "stroke_width": 0,
+    "shadow": false,
+    "radius": 6,
+    "anim_in": "drop",
+    "anim_frames": 14
+   }
+  },
+  {
+   "id": "m1",
+   "type": "model",
+   "start": 231,
+   "end": 353,
+   "opacity": 1,
+   "fade_in": 6,
+   "fade_out": 8,
+   "size_deg": 12,
+   "roll_deg": 0,
+   "anchor": {
+    "mode": "track",
+    "clip": "c1",
+    "track": "t1"
+   },
+   "props": {
+    "builtin": "sgx_bolt",
+    "spin_deg_s": 70,
+    "anim_in": "pop",
+    "anim_out": "zoom",
+    "anim_frames": 14
+   }
+  },
+  {
+   "id": "m2",
+   "type": "model",
+   "start": 347,
+   "end": 457,
+   "opacity": 1,
+   "fade_in": 8,
+   "fade_out": 10,
+   "size_deg": 18,
+   "roll_deg": 0,
+   "anchor": {
+    "mode": "world",
+    "clip": "c2",
+    "shot": 1,
+    "lon_deg": -25,
+    "lat_deg": 12
+   },
+   "props": {
+    "builtin": "sgx_gear",
+    "spin_deg_s": -45,
+    "anim_in": "spin",
+    "anim_out": "zoom",
+    "anim_frames": 18
+   }
+  },
+  {
+   "id": "p1",
+   "type": "particles",
+   "start": 247,
+   "end": 417,
+   "opacity": 1,
+   "fade_in": 20,
+   "fade_out": 20,
+   "size_deg": 180,
+   "roll_deg": 0,
+   "anchor": {
+    "mode": "screen",
+    "lon_deg": 0,
+    "lat_deg": 0
+   },
+   "props": {
+    "preset": "sparkles",
+    "count": 500,
+    "size": 0.09,
+    "coverage": "sphere"
+   }
+  },
+  {
+   "id": "t3",
+   "type": "text",
+   "start": 393,
+   "end": 457,
+   "opacity": 1,
+   "fade_in": 8,
+   "fade_out": 12,
+   "size_deg": 36,
+   "roll_deg": 0,
+   "anchor": {
+    "mode": "screen",
+    "lon_deg": 0,
+    "lat_deg": -4
+   },
+   "props": {
+    "text": "SGX360 STUDIO",
+    "family": "\"Orbitron\", system-ui, sans-serif",
+    "weight": 700,
+    "color": "#050505",
+    "bg": "#ffbb00",
+    "font_px": 110,
+    "stroke_width": 0,
+    "shadow": false,
+    "radius": 0,
+    "anim_in": "pop",
+    "anim_frames": 14
+   }
+  },
+  {
+   "id": "in1",
+   "owner": "intro",
+   "start": 15,
+   "end": 39,
+   "fade_in": 5,
+   "fade_out": 5,
+   "type": "text",
+   "anchor": {
+    "mode": "screen",
+    "lon_deg": 0,
+    "lat_deg": 0
+   },
+   "roll_deg": 0,
+   "opacity": 1,
+   "props": {
+    "text": "3",
+    "family": "\"Orbitron\", system-ui, sans-serif",
+    "weight": 700,
+    "color": "#fdcc0d",
+    "stroke": "#050505",
+    "stroke_width": 8,
+    "font_px": 200,
+    "anim_in": "pop",
+    "anim_out": "none",
+    "anim_frames": 9,
+    "align": "center"
+   },
+   "size_deg": 15.367002182006836
+  },
+  {
+   "id": "in2",
+   "owner": "intro",
+   "start": 39,
+   "end": 63,
+   "fade_in": 5,
+   "fade_out": 5,
+   "type": "text",
+   "anchor": {
+    "mode": "screen",
+    "lon_deg": 0,
+    "lat_deg": 0
+   },
+   "roll_deg": 0,
+   "opacity": 1,
+   "props": {
+    "text": "2",
+    "family": "\"Orbitron\", system-ui, sans-serif",
+    "weight": 700,
+    "color": "#fdcc0d",
+    "stroke": "#050505",
+    "stroke_width": 8,
+    "font_px": 200,
+    "anim_in": "pop",
+    "anim_out": "none",
+    "anim_frames": 9,
+    "align": "center"
+   },
+   "size_deg": 15.367002182006836
+  },
+  {
+   "id": "in3",
+   "owner": "intro",
+   "start": 63,
+   "end": 87,
+   "fade_in": 5,
+   "fade_out": 5,
+   "type": "text",
+   "anchor": {
+    "mode": "screen",
+    "lon_deg": 0,
+    "lat_deg": 0
+   },
+   "roll_deg": 0,
+   "opacity": 1,
+   "props": {
+    "text": "1",
+    "family": "\"Orbitron\", system-ui, sans-serif",
+    "weight": 700,
+    "color": "#fdcc0d",
+    "stroke": "#050505",
+    "stroke_width": 8,
+    "font_px": 200,
+    "anim_in": "pop",
+    "anim_out": "none",
+    "anim_frames": 9,
+    "align": "center"
+   },
+   "size_deg": 15.367002182006836
+  },
+  {
+   "id": "in4",
+   "owner": "intro",
+   "start": 87,
+   "end": 192,
+   "fade_in": 24,
+   "fade_out": 24,
+   "type": "text",
+   "anchor": {
+    "mode": "screen",
+    "lon_deg": 0,
+    "lat_deg": 4
+   },
+   "roll_deg": 0,
+   "opacity": 1,
+   "props": {
+    "text": "LAJAS \u00b7 PUERTO RICO",
+    "family": "\"Orbitron\", system-ui, sans-serif",
+    "weight": 700,
+    "color": "#fdcc0d",
+    "stroke": "#050505",
+    "stroke_width": 8,
+    "font_px": 140,
+    "anim_in": "typewriter",
+    "anim_out": "none",
+    "anim_frames": 36,
+    "align": "center"
+   },
+   "size_deg": 44
+  },
+  {
+   "id": "in5",
+   "owner": "intro",
+   "start": 102,
+   "end": 192,
+   "fade_in": 24,
+   "fade_out": 24,
+   "type": "text",
+   "anchor": {
+    "mode": "screen",
+    "lon_deg": 0,
+    "lat_deg": -3
+   },
+   "roll_deg": 0,
+   "opacity": 1,
+   "props": {
+    "text": "SGX360 STUDIO",
+    "family": "\"Space Grotesk\", system-ui, sans-serif",
+    "weight": 400,
+    "color": "#ffffff",
+    "stroke": "#050505",
+    "stroke_width": 8,
+    "font_px": 100,
+    "anim_in": "rise",
+    "anim_out": "none",
+    "anim_frames": 14,
+    "align": "center"
+   },
+   "size_deg": 20.860381469726565
+  },
+  {
+   "id": "in6",
+   "owner": "intro",
+   "start": 57,
+   "end": 192,
+   "fade_in": 24,
+   "fade_out": 24,
+   "type": "image",
+   "anchor": {
+    "mode": "screen",
+    "lon_deg": -42,
+    "lat_deg": 0
+   },
+   "size_deg": 12,
+   "roll_deg": 0,
+   "opacity": 1,
+   "props": {
+    "path": "brand/sgx-icon-y.png",
+    "anim_in": "zoom",
+    "anim_frames": 16
+   }
+  },
+  {
+   "id": "in7",
+   "owner": "intro",
+   "start": 57,
+   "end": 192,
+   "fade_in": 24,
+   "fade_out": 24,
+   "type": "image",
+   "anchor": {
+    "mode": "screen",
+    "lon_deg": 42,
+    "lat_deg": 0
+   },
+   "size_deg": 12,
+   "roll_deg": 0,
+   "opacity": 1,
+   "props": {
+    "path": "brand/sgx-icon-y.png",
+    "anim_in": "zoom",
+    "anim_frames": 16
+   }
+  },
+  {
+   "id": "in8",
+   "owner": "intro",
+   "type": "particles",
+   "start": 0,
+   "end": 267,
+   "opacity": 1,
+   "fade_in": 15,
+   "fade_out": 15,
+   "size_deg": 180,
+   "roll_deg": 0,
+   "anchor": {
+    "mode": "screen",
+    "lon_deg": 0,
+    "lat_deg": 0
+   },
+   "props": {
+    "preset": "specks",
+    "count": 450,
+    "size": 0.14,
+    "coverage": "sphere"
+   }
+  },
+  {
+   "id": "in9",
+   "owner": "intro",
+   "type": "effect",
+   "start": 0,
+   "end": 24,
+   "opacity": 1,
+   "fade_in": 0,
+   "fade_out": 24,
+   "props": {
+    "kind": "black"
+   }
+  },
+  {
+   "id": "out1",
+   "owner": "outro",
+   "start": 457,
+   "end": 529,
+   "fade_in": 18,
+   "fade_out": 18,
+   "type": "text",
+   "anchor": {
+    "mode": "screen",
+    "lon_deg": 0,
+    "lat_deg": 2
+   },
+   "roll_deg": 0,
+   "opacity": 1,
+   "props": {
+    "text": "Hecho con SGX360 Studio",
+    "family": "\"Space Grotesk\", system-ui, sans-serif",
+    "weight": 400,
+    "color": "#ffffff",
+    "stroke": "#050505",
+    "stroke_width": 6,
+    "font_px": 100,
+    "anim_in": "none",
+    "anim_out": "none",
+    "anim_frames": 14,
+    "align": "center"
+   },
+   "size_deg": 57.175947265625
+  },
+  {
+   "id": "out2",
+   "owner": "outro",
+   "start": 538,
+   "end": 646,
+   "fade_in": 18,
+   "fade_out": 18,
+   "type": "text",
+   "anchor": {
+    "mode": "screen",
+    "lon_deg": 0,
+    "lat_deg": 2
+   },
+   "roll_deg": 0,
+   "opacity": 1,
+   "props": {
+    "text": "EDITOR 360\nSpatialgineers\nPORTALES\n360 Adaptive Portals",
+    "family": "\"Space Grotesk\", system-ui, sans-serif",
+    "weight": 400,
+    "color": "#ffffff",
+    "stroke": "#050505",
+    "stroke_width": 6,
+    "font_px": 100,
+    "anim_in": "none",
+    "anim_out": "none",
+    "anim_frames": 14,
+    "align": "center"
+   },
+   "size_deg": 45.9999609375
+  },
+  {
+   "id": "out3",
+   "owner": "outro",
+   "start": 655,
+   "end": 736,
+   "fade_in": 18,
+   "fade_out": 18,
+   "type": "text",
+   "anchor": {
+    "mode": "screen",
+    "lon_deg": 0,
+    "lat_deg": 2
+   },
+   "roll_deg": 0,
+   "opacity": 1,
+   "props": {
+    "text": "VIDEO\nLajas\nPuerto Rico",
+    "family": "\"Space Grotesk\", system-ui, sans-serif",
+    "weight": 400,
+    "color": "#ffffff",
+    "stroke": "#050505",
+    "stroke_width": 6,
+    "font_px": 100,
+    "anim_in": "none",
+    "anim_out": "none",
+    "anim_frames": 14,
+    "align": "center"
+   },
+   "size_deg": 26.6799755859375
+  },
+  {
+   "id": "out4",
+   "owner": "outro",
+   "start": 751,
+   "end": 871,
+   "fade_in": 24,
+   "fade_out": 24,
+   "type": "text",
+   "anchor": {
+    "mode": "screen",
+    "lon_deg": 0,
+    "lat_deg": 3
+   },
+   "roll_deg": 0,
+   "opacity": 1,
+   "props": {
+    "text": "GRACIAS",
+    "family": "\"Orbitron\", system-ui, sans-serif",
+    "weight": 700,
+    "color": "#fdcc0d",
+    "stroke": "#050505",
+    "stroke_width": 8,
+    "font_px": 140,
+    "anim_in": "pop",
+    "anim_out": "none",
+    "anim_frames": 14,
+    "align": "center"
+   },
+   "size_deg": 27.89001900809152
+  },
+  {
+   "id": "out5",
+   "owner": "outro",
+   "start": 769,
+   "end": 871,
+   "fade_in": 24,
+   "fade_out": 24,
+   "type": "image",
+   "anchor": {
+    "mode": "screen",
+    "lon_deg": 0,
+    "lat_deg": -14
+   },
+   "size_deg": 10,
+   "roll_deg": 0,
+   "opacity": 1,
+   "props": {
+    "path": "brand/sgx-icon-y.png",
+    "anim_in": "zoom",
+    "anim_frames": 16
+   }
+  },
+  {
+   "id": "out6",
+   "owner": "outro",
+   "type": "particles",
+   "start": 409,
+   "end": 946,
+   "opacity": 1,
+   "fade_in": 15,
+   "fade_out": 15,
+   "size_deg": 180,
+   "roll_deg": 0,
+   "anchor": {
+    "mode": "screen",
+    "lon_deg": 0,
+    "lat_deg": 0
+   },
+   "props": {
+    "preset": "specks",
+    "count": 450,
+    "size": 0.14,
+    "coverage": "sphere"
+   }
+  },
+  {
+   "id": "out7",
+   "owner": "outro",
+   "type": "effect",
+   "start": 901,
+   "end": 946,
+   "opacity": 1,
+   "fade_in": 45,
+   "fade_out": 0,
+   "props": {
+    "kind": "black"
+   }
+  }
+ ],
+ "titles": {
+  "intro": {
+   "title": "LAJAS \u00b7 PUERTO RICO",
+   "title_start": 1,
+   "title_dur": 3.5,
+   "title_width": 44,
+   "title_el": 4,
+   "title_fx": "typewriter",
+   "subtitle": "SGX360 STUDIO",
+   "countdown": true,
+   "cd_from": 3,
+   "cd_step": 0.8,
+   "cd_final": "",
+   "cd_start": 0.5,
+   "logos": true,
+   "logo_az": 42,
+   "specks": true,
+   "mode": "gradient",
+   "top": "#1a3050",
+   "bottom": "#00000d",
+   "strength": 1,
+   "transition": "portal_mesh",
+   "trans_s": 2,
+   "shape": "sgx_gear",
+   "fade_in": 0.8,
+   "mirror": false
+  },
+  "outro": {
+   "credits": "Hecho con SGX360 Studio\n\nEditor 360: Spatialgineers\nPortales: 360 Adaptive Portals\n\nVideo: Lajas, Puerto Rico",
+   "layout": "FRONT",
+   "cr_start": 1.6,
+   "cr_line": 0.9,
+   "cr_min": 2.4,
+   "cr_gap": 0.3,
+   "cr_size": 4,
+   "cr_el": 2,
+   "final": "GRACIAS",
+   "logos": true,
+   "specks": true,
+   "mode": "gradient",
+   "top": "#1a3050",
+   "bottom": "#00000d",
+   "strength": 1,
+   "transition": "portal_mesh",
+   "trans_s": 1.6,
+   "shape": "sgx_bolt",
+   "fade_out": 1.5
+  }
+ },
+ "ui": {
+  "yaw_deg": 4,
+  "pitch_deg": 16,
+  "fov": 100,
+  "frame": 311
+ }
+}

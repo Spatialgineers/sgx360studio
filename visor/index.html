@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050505">
+<title>SGX 360 VisGen · Spatialgineers</title>
+<meta name="description" content="Visor inmersivo de Spatialgineers: video 360, 3D y plano en el teléfono, la computadora y Meta Quest.">
+<link rel="icon" href="sgx-icon-y.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Chakra+Petch:wght@400;600&family=Exo+2:wght@400;600&family=Share+Tech+Mono&display=swap">
+<script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js"></script>
+<style>
+/* SGX Design System v2026.10: HUD oscuro, radio 0, corte de 45°, amarillo solo para acción, cian para telemetría. */
+:root{
+  --SGX_Blue:#32527b;--SGX_Yellow:#fdcc0d;--SGX_Orange:#b87000;--SGX_Cyan:#00ddff;--SGX_Neon_Orange:#ffbb00;--SGX_Grey:#888888;
+  --SGX_Dark_Grey:#333333;--SGX_Metal_Dark:#1a1a1a;--SGX_Black_Base:#050505;
+  --panel:rgba(26,26,26,.72);--panel-line:rgba(50,82,123,.5);--ink:#fff;--muted:var(--SGX_Grey);
+  --f-display:"Orbitron",ui-monospace,monospace;--f-hud:"Chakra Petch",ui-monospace,monospace;--f-body:"Exo 2",system-ui,sans-serif;--f-mono:"Share Tech Mono",ui-monospace,monospace;
+  --cut:15px;--cut-sm:10px;color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--SGX_Black_Base);color:var(--ink);font:400 1rem/1.5 var(--f-body);overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--SGX_Cyan);outline-offset:2px}
+a-scene{position:fixed;inset:0}
+.a-enter-vr{display:none!important}
+
+.cut,.btn{--e:var(--panel-line);--f:var(--panel);--c:var(--cut);border:1px solid var(--e);
+  background:linear-gradient(135deg,transparent calc(50% - .5px),var(--e) calc(50% - .5px),var(--e) calc(50% + 1px),transparent calc(50% + 1px)) top left/var(--c) var(--c) no-repeat border-box,
+    linear-gradient(135deg,transparent calc(50% - 1px),var(--e) calc(50% - 1px),var(--e) calc(50% + .5px),transparent calc(50% + .5px)) bottom right/var(--c) var(--c) no-repeat border-box,var(--f);
+  clip-path:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c));
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.btn{border:1px solid var(--e);--e:var(--SGX_Yellow);--f:rgba(253,204,13,.06);--c:var(--cut-sm);display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:44px;padding:0 16px;
+  color:var(--SGX_Yellow);font:600 .82rem/1 var(--f-hud);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;transition:color .3s ease;text-decoration:none}
+.btn:hover,.btn[aria-pressed="true"],.btn--primary{--f:var(--SGX_Yellow);color:var(--SGX_Black_Base)}
+.btn--ghost{--e:#4a4a4a;--f:rgba(5,5,5,.5);color:var(--ink)}
+.btn--ghost:hover{--e:var(--SGX_Yellow)}
+.btn--icon{padding:0;width:44px}
+.btn svg{width:20px;height:20px;flex:none}
+.glow{display:inline-flex;transition:filter .3s ease}.glow:hover{filter:drop-shadow(0 0 15px rgba(253,204,13,.5))}
+.tag{font:600 .7rem/1 var(--f-hud);letter-spacing:.24em;text-transform:uppercase;color:rgba(255,255,255,.4)}
+.ro{font:400 .85rem/1 var(--f-mono);color:var(--SGX_Cyan);font-variant-numeric:tabular-nums;white-space:nowrap}
+.led{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--SGX_Cyan);box-shadow:0 0 6px var(--SGX_Cyan)}
+.led--alert{background:var(--SGX_Neon_Orange);box-shadow:0 0 6px var(--SGX_Neon_Orange)}
+
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;z-index:10;transition:opacity .3s ease}
+#hud>*{pointer-events:auto}
+body.idle #hud{opacity:0}
+.top{display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 12px max(14px,env(safe-area-inset-left,0px));background:linear-gradient(rgba(5,5,5,.85),rgba(5,5,5,0))}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;text-decoration:none;color:inherit}
+.brand img{width:34px;height:34px;flex:none}
+.brand b{display:block;font:900 .9rem/1.1 var(--f-display);letter-spacing:.1em;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brand small{display:block;margin-top:3px}
+.top .sp{flex:1}
+.status{display:flex;align-items:center;gap:8px;font:600 .75rem/1 var(--f-hud);letter-spacing:.08em;text-transform:uppercase}
+
+.bottom{display:grid;gap:10px;padding:12px max(14px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));background:linear-gradient(rgba(5,5,5,0),rgba(5,5,5,.85) 40%)}
+.ctrl{display:flex;align-items:center;gap:10px;padding:10px;width:min(980px,100%);margin:0 auto}
+.seek{flex:1;display:flex;align-items:center;gap:10px;min-width:0}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:60px;height:28px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:#4a4a4a}
+input[type=range]::-moz-range-track{height:2px;background:#4a4a4a}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:22px;margin-top:-10px;background:var(--SGX_Yellow);border:0}
+input[type=range]::-moz-range-thumb{width:12px;height:22px;background:var(--SGX_Yellow);border:0;border-radius:0}
+.title-row{display:flex;align-items:center;gap:10px;width:min(980px,100%);margin:0 auto;min-width:0}
+.title-row b{font:600 .95rem/1.2 var(--f-hud);letter-spacing:.04em;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fmt{flex:none;padding:3px 7px;border:1px solid var(--panel-line);font:600 .7rem/1 var(--f-hud);letter-spacing:.08em;text-transform:uppercase}
+
+/* manual (equipo) */
+.manual{display:flex;gap:8px;flex-wrap:wrap;width:min(980px,100%);margin:0 auto;padding:10px}
+.manual select,.manual input{height:44px;border:1px solid var(--SGX_Dark_Grey);background:#111;padding:0 10px;border-radius:0;min-width:0}
+.manual input{flex:1 1 260px;font-family:var(--f-mono);font-size:.85rem}
+.manual select{font:600 .8rem var(--f-hud);letter-spacing:.04em;text-transform:uppercase}
+
+/* playlist */
+#list{position:fixed;right:max(12px,env(safe-area-inset-right,0px));top:calc(70px + env(safe-area-inset-top,0px));bottom:160px;width:min(360px,calc(100% - 24px));z-index:20;display:flex;flex-direction:column;gap:10px;padding:16px;overflow:auto}
+#list h2{margin:0;font:700 .8rem/1 var(--f-hud);letter-spacing:.08em;text-transform:uppercase}
+.item{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:center;padding:6px;border:1px solid var(--SGX_Dark_Grey);background:#111;text-align:left;color:inherit;min-height:64px}
+.item[aria-current="true"]{border-color:var(--SGX_Yellow);background:rgba(253,204,13,.06)}
+.item img,.item .ph{width:96px;aspect-ratio:16/9;object-fit:cover;background:#000;display:block}
+.item b{display:block;font:600 .85rem/1.25 var(--f-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* portada */
+#gate{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;overflow:auto;
+  background-color:rgba(5,5,5,.88);background-image:linear-gradient(rgba(50,82,123,.18) 1px,transparent 1px),linear-gradient(90deg,rgba(50,82,123,.18) 1px,transparent 1px);background-size:40px 40px}
+.gate{width:min(560px,100%);padding:30px 26px;display:grid;gap:16px}
+.gate .kicker{font:600 .75rem/1 var(--f-hud);letter-spacing:.14em;text-transform:uppercase;color:var(--SGX_Cyan)}
+.gate h1{margin:0;font:900 clamp(1.5rem,5vw,2.3rem)/1.1 var(--f-display);letter-spacing:.05em;text-transform:uppercase;overflow-wrap:anywhere}
+.gate p{margin:0;color:#d0d0d0}
+.gate .note{padding:10px 12px;border-left:3px solid var(--SGX_Orange);background:rgba(255,255,255,.03);white-space:pre-wrap}
+.gate .err{color:var(--SGX_Neon_Orange)}
+.gate .hints{display:flex;gap:14px;flex-wrap:wrap}
+.ro:empty{display:none}
+.vf{position:absolute;width:18px;height:18px;border:0 solid var(--SGX_Yellow)}
+.vf.a{left:10px;top:10px;border-left-width:2px;border-top-width:2px}.vf.b{right:10px;top:10px;border-right-width:2px;border-top-width:2px}
+.vf.c{left:10px;bottom:10px;border-left-width:2px;border-bottom-width:2px}.vf.d{right:10px;bottom:10px;border-right-width:2px;border-bottom-width:2px}
+
+/* insertar */
+dialog{border:0;padding:0;background:transparent;color:var(--ink);width:min(720px,calc(100% - 24px))}
+dialog::backdrop{background:rgba(5,5,5,.75)}
+dialog .cut{--f:rgba(20,20,20,.97);padding:22px;display:grid;gap:14px}
+dialog h2{margin:0;font:900 1.05rem/1.2 var(--f-display);letter-spacing:.06em;text-transform:uppercase}
+dialog textarea{width:100%;min-height:150px;background:#0b0b0b;border:1px solid var(--SGX_Dark_Grey);color:var(--SGX_Cyan);font:400 .8rem/1.5 var(--f-mono);padding:12px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row--end{justify-content:flex-end}
+#toast{position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:50;padding:10px 14px;background:rgba(20,20,20,.97);border:1px solid #4a4a4a;border-left:3px solid var(--SGX_Cyan);font-size:.9rem;max-width:92vw}
+@media (max-width:640px){.brand small,.status .lbl,.hide-sm{display:none}.ctrl{gap:6px;padding:8px}#list{bottom:150px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<a-scene id="scene" embedded loading-screen="dotsColor: #FDCC0D; backgroundColor: #050505" renderer="antialias: true; colorManagement: true" vr-mode-ui="enabled: true" xr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+  <a-assets id="assets" timeout="1000">
+    <video id="vid" crossorigin="anonymous" playsinline webkit-playsinline preload="auto"></video>
+  </a-assets>
+  <a-entity id="media"></a-entity>
+  <a-entity id="rig">
+    <a-entity id="cam" camera look-controls="reverseMouseDrag: true; magicWindowTrackingEnabled: true" position="0 1.6 0"></a-entity>
+  </a-entity>
+</a-scene>
+
+<div id="hud">
+  <header class="top">
+    <a class="brand" href="https://spatialgineers.com" target="_blank" rel="noopener">
+      <img src="sgx-icon-y.png" alt="Spatialgineers" width="34" height="34">
+      <span style="min-width:0"><b id="h-title">SGX 360 VisGen</b><small class="tag">Powered by Spatialgineers</small></span>
+    </a>
+    <span class="sp"></span>
+    <span class="status" id="status"><span class="led" id="status-led"></span><span class="lbl" id="status-t">En línea</span></span>
+  </header>
+
+  <div class="bottom">
+    <div class="title-row" id="now" hidden><span class="fmt" id="now-fmt"></span><b id="now-t"></b><span class="sp" style="flex:1"></span><span class="ro" id="now-n"></span></div>
+    <div class="ctrl cut">
+      <button class="btn btn--primary btn--icon" id="b-play" aria-label="Reproducir">
+        <svg id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>
+        <svg id="i-pause" viewBox="0 0 24 24" fill="currentColor" hidden><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+      </button>
+      <button class="btn btn--ghost btn--icon" id="b-mute" aria-label="Activar sonido" aria-pressed="false">
+        <svg id="i-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>
+        <svg id="i-sound" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14"/></svg>
+      </button>
+      <div class="seek"><span class="ro" id="t-cur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posición del video"><span class="ro hide-sm" id="t-dur">0:00</span></div>
+      <button class="btn btn--ghost btn--icon" id="b-list" aria-label="Lista de videos" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
+      <button class="btn btn--ghost btn--icon hide-sm" id="b-embed" aria-label="Insertar en tu web"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg></button>
+      <button class="btn btn--ghost btn--icon" id="b-fs" aria-label="Pantalla completa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>
+      <span class="glow"><button class="btn" id="b-vr" hidden>VR</button></span>
+    </div>
+    <form class="manual cut" id="manual" hidden>
+      <select id="m-proj" aria-label="Formato"><option value="360">360</option><option value="360tb">360 3D (arriba/abajo)</option><option value="flat">Plano</option></select>
+      <input id="m-url" type="url" placeholder="URL HTTPS: .m3u8 de Bunny o .mp4" aria-label="URL del video" required>
+      <button class="btn" type="submit">Cargar</button>
+    </form>
+  </div>
+</div>
+
+<aside id="list" class="cut" hidden aria-label="Videos"><h2>Videos</h2><div id="items" style="display:grid;gap:8px"></div></aside>
+
+<section id="gate">
+  <div class="gate cut" style="--f:rgba(20,20,20,.94);position:relative">
+    <i class="vf a"></i><i class="vf b"></i><i class="vf c"></i><i class="vf d"></i>
+    <img src="sgx-icon-y.png" alt="Spatialgineers" width="56" height="56">
+    <span class="kicker" id="g-kicker">Spatialgineers · VisGen</span>
+    <h1 id="g-title">Experiencia inmersiva</h1>
+    <p id="g-text">Video 360, 3D y plano en tu teléfono, tu computadora o tu Meta Quest.</p>
+    <p class="note" id="g-note" hidden></p>
+    <div class="hints">
+      <span class="ro" id="g-count"></span>
+      <span class="ro">MUEVE EL TELÉFONO O ARRASTRA PARA MIRAR</span>
+    </div>
+    <span class="glow"><button class="btn btn--primary" id="b-enter" style="width:100%;min-height:52px">Ver experiencia</button></span>
+    <span class="tag">Powered by Spatialgineers</span>
+  </div>
+</section>
+
+<dialog id="dlg-embed"><div class="cut">
+  <h2>Insertar en tu web</h2>
+  <p style="margin:0;color:#d0d0d0">Pega este código en tu página. Funciona en el teléfono, la computadora y el navegador del Quest.</p>
+  <textarea id="embed-code" readonly></textarea>
+  <div class="row row--end"><button class="btn btn--ghost" id="b-embed-x">Cerrar</button><button class="btn btn--primary" id="b-embed-copy">Copiar código</button></div>
+</div></dialog>
+<div id="toast" hidden></div>
+
+<script>
+// ----------------------------------------------------------------------------------- estéreo arriba/abajo
+// Dos esferas: la de arriba (ojo izquierdo) en la capa 1 y la de abajo (ojo derecho) en la capa 2. En WebXR three.js le da
+// la capa 1 al ojo izquierdo y la 2 al derecho; fuera de VR la cámara ve la capa 1. Resultado: 3D real en el Quest.
+AFRAME.registerComponent('sgx-eye', {
+  schema: { eye: { default: 'left' }, layout: { default: 'tb' } },
+  init() {
+    const apply = () => {
+      const mesh = this.el.getObject3D('mesh'); if (!mesh) return;
+      const left = this.data.eye === 'left';
+      mesh.layers.set(left ? 1 : 2);
+      const geo = mesh.geometry, uv = geo.attributes.uv;
+      if (!geo.userData.sgxOrig) geo.userData.sgxOrig = Float32Array.from(uv.array);
+      const o = geo.userData.sgxOrig;
+      for (let i = 0; i < uv.count; i++) {
+        let u = o[i * 2], v = o[i * 2 + 1];
+        if (this.data.layout === 'tb') v = v * 0.5 + (left ? 0.5 : 0); else u = u * 0.5 + (left ? 0 : 0.5);
+        uv.array[i * 2] = u; uv.array[i * 2 + 1] = v;
+      }
+      uv.needsUpdate = true;
+    };
+    this.el.addEventListener('object3dset', apply); apply();
+  },
+});
+
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const vid = $('#vid'), scene = $('#scene'), media = $('#media');
+  const qs = new URLSearchParams(location.search);
+  const SHARE = (qs.get('s') || '').replace(/[^A-Za-z0-9]/g, '');
+  const API = '/api/share';
+  const FMT = { 360: '360', '360tb': '360 3D', '360sbs': '360 3D', flat: 'Plano' };
+  let items = [], idx = 0, hls = null, started = false;
+
+  const fmtT = (s) => { s = Math.max(0, Math.floor(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  let toastT; const toast = (m) => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 4000); };
+  const status = (t, bad) => { $('#status-t').textContent = t; $('#status-led').className = 'led' + (bad ? ' led--alert' : ''); };
+
+  scene.addEventListener('loaded', () => { scene.camera.layers.enable(1); });     // fuera de VR, el ojo izquierdo
+  scene.addEventListener('camera-set-active', () => scene.camera.layers.enable(1));
+
+  // ---------------------------------------------------------------- reproducir
+  function load(item) {
+    if (hls) { hls.destroy(); hls = null; }
+    vid.pause(); vid.removeAttribute('src'); vid.load();
+    const url = item.hls || item.src;
+    if (/\.m3u8(\?|$)/i.test(url) || /bcdn_token=/.test(url)) {
+      if (vid.canPlayType('application/vnd.apple.mpegurl')) vid.src = url;            // Safari / iOS: nativo
+      else if (window.Hls && Hls.isSupported()) {
+        hls = new Hls({ capLevelToPlayerSize: false, startLevel: -1, maxBufferLength: 30 });
+        hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) { status('Error de red', true); if (d.type === Hls.ErrorTypes.NETWORK_ERROR) hls.startLoad(); else if (d.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError(); } });
+        hls.loadSource(url); hls.attachMedia(vid);
+      } else { status('Navegador sin HLS', true); }
+    } else vid.src = url;
+    vid.loop = items.length <= 1;
+    build(item.projection || '360');
+    $('#now').hidden = false; $('#now-t').textContent = item.title || ''; $('#now-fmt').textContent = FMT[item.projection] || '360';
+    $('#now-n').textContent = items.length > 1 ? `${idx + 1}/${items.length}` : '';
+    document.querySelectorAll('.item').forEach((b, i) => b.setAttribute('aria-current', String(i === idx)));
+    if (started) play();
+  }
+  function build(p) {
+    media.innerHTML = '';
+    if (p === '360tb' || p === '360sbs') {
+      const layout = p === '360tb' ? 'tb' : 'sbs';
+      for (const eye of ['left', 'right']) { const s = document.createElement('a-videosphere'); s.setAttribute('src', '#vid'); s.setAttribute('rotation', '0 -90 0'); s.setAttribute('sgx-eye', `eye: ${eye}; layout: ${layout}`); media.append(s); }
+    } else if (p === 'flat') {
+      const sky = document.createElement('a-sky'); sky.setAttribute('color', '#050505'); media.append(sky);
+      const grid = document.createElement('a-plane'); grid.setAttribute('rotation', '-90 0 0'); grid.setAttribute('width', '60'); grid.setAttribute('height', '60');
+      grid.setAttribute('material', 'color: #1a1a1a; wireframe: true; wireframeLinewidth: 1; opacity: .35; transparent: true'); grid.setAttribute('segments-width', '30'); grid.setAttribute('segments-height', '30'); media.append(grid);
+      const v = document.createElement('a-video'); v.setAttribute('src', '#vid'); v.setAttribute('position', '0 1.7 -5'); v.setAttribute('width', '6.4'); v.setAttribute('height', '3.6'); media.append(v);
+      const fit = () => { if (vid.videoWidth) { const ar = vid.videoWidth / vid.videoHeight; const H = ar < 1 ? 4 : 3.6; v.setAttribute('height', H); v.setAttribute('width', (H * ar).toFixed(3)); } };
+      vid.addEventListener('loadedmetadata', fit, { once: true }); fit();
+    } else {
+      const s = document.createElement('a-videosphere'); s.setAttribute('src', '#vid'); s.setAttribute('rotation', '0 -90 0'); media.append(s);
+    }
+  }
+  function play() { vid.play().then(() => status('En vivo')).catch(() => { vid.muted = true; syncMute(); vid.play().catch(() => status('Toca ▶ para reproducir', true)); }); }
+  function syncPlay() { const p = !vid.paused; $('#i-play').hidden = p; $('#i-pause').hidden = !p; $('#b-play').setAttribute('aria-label', p ? 'Pausa' : 'Reproducir'); }
+  function syncMute() { $('#i-muted').hidden = !vid.muted; $('#i-sound').hidden = vid.muted; $('#b-mute').setAttribute('aria-pressed', String(!vid.muted)); $('#b-mute').setAttribute('aria-label', vid.muted ? 'Activar sonido' : 'Silenciar'); }
+  vid.addEventListener('play', syncPlay); vid.addEventListener('pause', syncPlay); vid.addEventListener('volumechange', syncMute);
+  vid.addEventListener('waiting', () => status('Cargando…')); vid.addEventListener('playing', () => status('En vivo'));
+  vid.addEventListener('ended', () => { if (items.length > 1) { idx = (idx + 1) % items.length; load(items[idx]); } });
+  let seeking = false;
+  vid.addEventListener('timeupdate', () => { if (!seeking && vid.duration) $('#seek').value = Math.round((1000 * vid.currentTime) / vid.duration); $('#t-cur').textContent = fmtT(vid.currentTime); $('#t-dur').textContent = fmtT(vid.duration); });
+  $('#seek').addEventListener('input', () => { seeking = true; if (vid.duration) $('#t-cur').textContent = fmtT((vid.duration * $('#seek').value) / 1000); });
+  $('#seek').addEventListener('change', () => { if (vid.duration) vid.currentTime = (vid.duration * $('#seek').value) / 1000; seeking = false; });
+  $('#b-play').onclick = () => { started = true; vid.paused ? play() : vid.pause(); };
+  $('#b-mute').onclick = () => { vid.muted = !vid.muted; syncMute(); };
+  $('#b-fs').onclick = () => { const d = document.documentElement; (document.fullscreenElement ? document.exitFullscreen() : (d.requestFullscreen || d.webkitRequestFullscreen).call(d)).catch?.(() => {}); };
+  $('#b-list').onclick = () => { const l = $('#list'); l.hidden = !l.hidden; $('#b-list').setAttribute('aria-pressed', String(!l.hidden)); };
+
+  // VR: solo si el navegador tiene WebXR inmersivo (Quest, Pico…)
+  if (navigator.xr?.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then((ok) => { $('#b-vr').hidden = !ok; }).catch(() => {});
+  $('#b-vr').onclick = () => { started = true; play(); scene.enterVR(); };
+  scene.addEventListener('enter-vr', () => { $('#hud').style.display = 'none'; });
+  scene.addEventListener('exit-vr', () => { $('#hud').style.display = ''; });
+
+  // el HUD se esconde mientras miras
+  let idleT; const wake = () => { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => { if (!vid.paused && $('#list').hidden && $('#manual').hidden) document.body.classList.add('idle'); }, 3500); };
+  ['pointermove', 'pointerdown', 'keydown', 'touchstart'].forEach((e) => window.addEventListener(e, wake, { passive: true }));
+
+  // ---------------------------------------------------------------- insertar
+  function embedCode() {
+    const url = SHARE ? `${location.origin}${location.pathname}?s=${SHARE}` : `${location.origin}${location.pathname}?src=${encodeURIComponent(items[idx]?.src || '')}&p=${items[idx]?.projection || '360'}`;
+    return `<iframe src="${url}" width="100%" height="560" style="border:0;max-width:100%" allow="xr-spatial-tracking; fullscreen; autoplay; gyroscope; accelerometer" allowfullscreen title="${(items[idx]?.title || 'Spatialgineers').replace(/"/g, '&quot;')}"></iframe>`;
+  }
+  $('#b-embed').onclick = () => { $('#embed-code').value = embedCode(); $('#dlg-embed').showModal(); };
+  $('#b-embed-x').onclick = () => $('#dlg-embed').close();
+  $('#b-embed-copy').onclick = async () => { try { await navigator.clipboard.writeText($('#embed-code').value); toast('Código copiado.'); } catch { $('#embed-code').select(); } };
+
+  // ---------------------------------------------------------------- portada y datos
+  $('#b-enter').onclick = () => {
+    $('#gate').hidden = true; started = true;
+    if (items.length) { vid.muted = false; syncMute(); play(); } else $('#manual').hidden = false;
+    wake();
+  };
+  function renderList() {
+    const box = $('#items'); box.innerHTML = '';
+    items.forEach((it, i) => {
+      const b = document.createElement('button'); b.className = 'item'; b.setAttribute('aria-current', String(i === idx));
+      b.innerHTML = `${it.poster ? `<img alt="" loading="lazy">` : '<span class="ph"></span>'}<span style="min-width:0"><b></b><span class="ro"></span></span>`;
+      if (it.poster) b.querySelector('img').src = it.poster;
+      b.querySelector('b').textContent = it.title || `Video ${i + 1}`;
+      b.querySelector('.ro').textContent = `${FMT[it.projection] || '360'}${it.duration ? ' · ' + fmtT(it.duration) : ''}`;
+      b.onclick = () => { idx = i; started = true; load(items[idx]); };
+      box.append(b);
+    });
+    $('#b-list').hidden = items.length < 2;
+  }
+  async function fromShare() {
+    $('#g-kicker').textContent = 'Spatialgineers · cargando…'; $('#b-enter').disabled = true;
+    try {
+      const r = await fetch(`${API}?id=${SHARE}`, { cache: 'no-store' });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'No se pudo abrir el link.');
+      items = j.items || [];
+      document.title = `${j.title} · Spatialgineers`;
+      $('#h-title').textContent = j.title; $('#g-title').textContent = j.title;
+      $('#g-kicker').textContent = j.client ? `Spatialgineers × ${j.client}` : 'Spatialgineers';
+      $('#g-text').textContent = items.length ? 'Ponte audífonos. En el Quest, toca VR para verlo a tu alrededor.' : 'Los videos de este link todavía se están preparando. Vuelve en unos minutos.';
+      if (j.note) { $('#g-note').textContent = j.note; $('#g-note').hidden = false; }
+      $('#g-count').textContent = items.length ? `${items.length} VIDEO${items.length > 1 ? 'S' : ''}${j.pending ? ` · ${j.pending} EN PROCESO` : ''}` : '';
+      $('#b-enter').disabled = !items.length;
+      if (items.length) { renderList(); load(items[0]); }
+    } catch (e) {
+      $('#g-kicker').textContent = 'Spatialgineers'; $('#g-title').textContent = 'Link no disponible';
+      $('#g-text').innerHTML = ''; const p = document.createElement('span'); p.className = 'err'; p.textContent = e.message; $('#g-text').append(p);
+      $('#b-enter').hidden = true; status('Sin acceso', true);
+    }
+  }
+  function fromUrl(src, p) {
+    items = [{ src, projection: FMT[p] ? p : '360', title: decodeURIComponent(src.split('/').pop().split('?')[0]) }];
+    renderList(); load(items[0]);
+  }
+  $('#manual').onsubmit = (e) => { e.preventDefault(); started = true; fromUrl($('#m-url').value.trim(), $('#m-proj').value); };
+
+  syncMute(); syncPlay();
+  if (SHARE) fromShare();
+  else if (qs.get('src')) { fromUrl(qs.get('src'), qs.get('p') || '360'); $('#g-text').textContent = 'Ponte audífonos. En el Quest, toca VR para verlo a tu alrededor.'; }
+  else { $('#g-title').textContent = 'SGX 360 VisGen'; $('#g-text').textContent = 'Pega el enlace HLS (.m3u8) de Bunny o un MP4 y elige el formato. Para clientes, publica desde SGX Studio y comparte el link.'; $('#b-enter').textContent = 'Empezar'; }
+})();
+</script>
+</body>
+</html>

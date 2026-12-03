@@ -251,12 +251,11 @@ $('#l-copy').onclick = () => copy($('#l-url').textContent, 'Link copiado.');
 function renderShares() {
   const box = $('#shares'); box.replaceChildren();
   if (!S.shares.length) box.append(h('div', { class: 'empty' }, 'Todavía no hay links.'));
-  const base = 'https://sgx-visgen.web.app/?s=';
+  const base = location.origin + '/ver/?s=';
   for (const s of S.shares) {
     box.append(h('div', { class: 'share', 'data-off': s.active ? '0' : '1' },
       h('div', { style: 'display:grid;gap:4px;min-width:0' }, h('b', {}, s.title), h('span', { class: 'url' }, base + s.id),
-        h('div', { class: 'row' }, h('span', { class: 'sgx-readout' }, h('span', { class: 'sgx-readout__k' }, 'Vistas'), String(s.views || 0)),
-          h('span', { class: 'sgx-readout' }, `${s.assetIds?.length || 0} VIDEO(S)`), h('span', { class: 'status' }, h('span', { class: 'sgx-led ' + (s.active ? '' : 'sgx-led--off') }), s.active ? 'Activo' : 'Apagado'))),
+        h('div', { class: 'row' }, h('span', { class: 'sgx-readout' }, `${s.assetIds?.length || 0} VIDEO(S)`), h('span', { class: 'status' }, h('span', { class: 'sgx-led ' + (s.active ? '' : 'sgx-led--off') }), s.active ? 'Activo' : 'Apagado'))),
       h('div', { class: 'acts', style: 'display:flex;gap:6px;flex-wrap:wrap' },
         h('button', { class: 'sgx-btn sgx-btn--sm', onclick: () => copy(base + s.id, 'Link copiado.') }, 'Copiar'),
         h('button', { class: 'sgx-btn sgx-btn--ghost sgx-btn--sm', onclick: () => setShareActive({ id: s.id, active: !s.active }).catch((e) => toast(errMsg(e), true)) }, s.active ? 'Apagar' : 'Activar'))));

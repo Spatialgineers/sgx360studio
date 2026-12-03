@@ -10,7 +10,8 @@ service firebase.storage {
         || firestore.exists(/databases/(default)/documents/team/$(request.auth.token.email)));
     }
     match /blobs/{id} {
-      allow read: if isTeam();
+      allow get: if true;                   // id imposible de adivinar; el servidor lo sirve por /_blob/<id>
+      allow list: if false;
       allow create: if isTeam() && request.resource.size < 2 * 1024 * 1024 * 1024;
       allow delete: if isTeam();
     }

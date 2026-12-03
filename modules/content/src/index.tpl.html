@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SGX Content Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Chakra+Petch:wght@400;600;700&family=Exo+2:wght@400;600&family=Share+Tech+Mono&display=swap">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<style>
+/*__CSS__*/
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="bar__brand">
+    <span class="sgx-led sgx-led--action" aria-hidden="true"></span>
+    <h1 class="bar__title">SGX Content Studio</h1>
+    <span class="bar__sub">Estudio de contenido 3D</span>
+  </div>
+  <div class="bar__status" aria-live="polite">
+    <span class="sgx-readout"><span class="sgx-readout__k">FPS</span><span id="ro-fps">--</span></span>
+    <span class="sgx-readout hide-sm"><span class="sgx-readout__k">TRIS</span><span id="ro-tris">--</span></span>
+    <span class="sgx-readout hide-sm"><span class="sgx-readout__k">LIENZO</span><span id="ro-size">--</span></span>
+  </div>
+</header>
+
+<main class="work" id="work">
+  <section class="stagewrap" aria-label="Escena">
+    <div class="stagebar">
+      <fieldset class="sgx-seg" id="seg-mode"><legend class="sr">Control</legend></fieldset>
+      <fieldset class="sgx-seg" id="seg-format"><legend class="sr">Formato</legend></fieldset>
+    </div>
+    <div class="stage" id="stage">
+      <div class="frame" id="frame">
+        <canvas id="gl" role="img" aria-label="Vista 3D de la escena"></canvas>
+        <canvas id="hud"></canvas>
+        <div class="corner corner--tl" aria-hidden="true"></div>
+        <div class="corner corner--br" aria-hidden="true"></div>
+        <div class="stick" id="stick" hidden><div class="stick__knob" id="stick-knob"></div></div>
+        <div class="emotes" id="emotes" hidden></div>
+        <div class="rec" id="rec-badge" hidden><span class="sgx-led sgx-led--alert"></span><span id="rec-text">GRABANDO</span></div>
+        <div class="drop" id="drop" hidden><p>Suelta tu GLB aquí</p></div>
+        <div class="loading" id="loading"><div class="sgx-loader"><p class="sgx-loader__title">Cargando escena</p><div class="sgx-loader__bar"><span></span></div><p class="sgx-loader__log" id="loading-log">Iniciando motor 3D</p></div></div>
+      </div>
+    </div>
+    <div class="transport">
+      <span class="sgx-glow"><button class="sgx-btn" id="btn-play" type="button">▶ Ver toma</button></span>
+      <div class="transport__time"><div class="transport__bar" id="tl-bar" role="slider" tabindex="0" aria-label="Posición en la toma" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="tl-fill"></span></div><span class="sgx-readout"><span id="tl-time">0.0</span><span class="sgx-readout__k">/</span><span id="tl-dur">0.0</span><span class="sgx-readout__k">s</span></span></div>
+      <button class="sgx-btn sgx-btn--ground" id="btn-rec" type="button">● Grabar</button>
+    </div>
+  </section>
+
+  <aside class="panel" aria-label="Controles">
+    <nav class="tabs" id="tabs" role="tablist"></nav>
+    <div class="tabbody" id="tabbody"></div>
+  </aside>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<input type="file" id="file-any" hidden>
+
+<script type="module">
+/*__JS__*/
+</script>
+</body>
+</html>

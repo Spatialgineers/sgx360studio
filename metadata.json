@@ -1,0 +1,6 @@
+{
+  "name": "SGX Studio",
+  "description": "El estudio del equipo de Spatialgineers: SGX360, FOOH Lab y Content Studio en una sola app, con entregas por Bunny Stream y visor para el cliente.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

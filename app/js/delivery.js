@@ -1,9 +1,9 @@
-// Subidas a Bunny Stream: la función crea el video y firma; el navegador sube directo por TUS (reanudable).
+// Subidas a Bunny Stream: el servidor crea el video y firma; el navegador sube directo por TUS (reanudable).
 import * as tus from 'https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/+esm';
-import { call } from './fb.js';
+import { api, fs, doc, updateDoc } from './fb.js';
 
-const createVideo = call('bunnyCreateVideo');
-const refresh = call('bunnyRefresh');
+const createVideo = (d) => api('POST', '/api/bunny/videos', d);
+const refresh = ({ assetId }) => api('POST', `/api/bunny/videos/${assetId}/refresh`);
 export const uploads = new Map();            // assetId -> { title, sent, total, state, error, abort }
 const listeners = new Set();
 export const onUploads = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
@@ -35,6 +35,6 @@ export async function uploadToBunny({ file, projectId, title, projection, module
 }
 
 export const refreshAsset = (assetId) => refresh({ assetId });
-export const deleteAsset = call('bunnyDelete');
-export const publishShare = call('publishShare');
-export const setShareActive = call('setShareActive');
+export const deleteAsset = ({ assetId }) => api('DELETE', `/api/bunny/videos/${assetId}`);
+export const publishShare = (d) => api('POST', '/api/shares', d);
+export const setShareActive = ({ id, active }) => updateDoc(doc(fs, 'shares', id), { active: !!active, updatedAt: Date.now() });

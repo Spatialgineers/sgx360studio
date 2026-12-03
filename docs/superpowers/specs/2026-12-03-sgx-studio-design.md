@@ -1,5 +1,12 @@
 # SGX Studio · diseño (3 dic 2026)
 
+> **Actualización (3 dic, tarde): un solo sistema.** Danelson pidió un solo repo con todo conectado y con la forma de las
+> apps de AI Studio (como `summitxr`). Cambió esto: el visor vive en `visor/` y sale en `/ver/?s=ID`; el código de los tres
+> estudios vive en `modules/`; las Cloud Functions y Firebase Hosting se reemplazaron por un servidor Express (`server.js`)
+> sin Admin SDK; el link del cliente guarda una copia de los videos. Lo de abajo queda como historia donde diga otra cosa.
+> El estado vigente está en `README.md`.
+
+
 ## Por qué
 Spatialgineers tiene cuatro herramientas de creación sueltas (SGX360 Studio, FOOH Lab, SGX Content Studio y el
 pipeline de render) y un visor para clientes (VisGen). El equipo quiere **un solo lugar para crear** sin importar el

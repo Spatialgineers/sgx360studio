@@ -1,9 +1,9 @@
 dist/
-.firebase/
-functions/node_modules/
-functions/.env.sgx-content-hub
-functions/.env.local
-functions/.secret.local
+node_modules/
+.env
+.env.local
 *.log
 .DS_Store
 __pycache__/
+.firebase/
+package-lock.json

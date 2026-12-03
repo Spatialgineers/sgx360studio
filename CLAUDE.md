@@ -1,10 +1,12 @@
 # CLAUDE.md · SGX Studio
 
-- Con el equipo, en español. Actualizaciones cortas.
+- Con el equipo, en español. Actualizaciones cortas y frecuentes.
+- **Un solo repo.** El Studio (`app/`), los tres estudios (`modules/`), el visor del cliente (`visor/`) y el servidor (`server.js`, `server/`) viven aquí. No se crean repos aparte para piezas de este sistema. El Player no se toca.
+- **Forma de AI Studio**, igual que `summitxr`: servidor Express en Cloud Run, `npm run build` y `npm start`. Lo que AI Studio cambie no llega a GitHub: hay que pasarlo al repo a mano.
+- **El servidor no usa Admin SDK.** Verifica el ID token y habla con Firestore por REST con el token de la persona. Si una ruta necesita leer o escribir algo, la regla tiene que permitirlo.
 - Marca: "Spatialgineers Summit" (nunca "SGX Summit"); nada de lenguaje de pilotos, aviación ni espacio. Se nombra a los dos fundadores: Danelson Maldonado González y Ricardo A. Hernández Díaz.
-- Diseño: SGX Design System (radio 0, cortes de 45°, amarillo solo para acción, cian para telemetría). Colores retirados: #B87333, #00FFFF, #FFAA00.
-- Ningún ID de modelo de IA en el código, los commits ni los documentos. El modelo va en `functions/.env.sgx-content-hub` (ignorado por git).
-- Llaves: nunca en el código ni en el chat. Solo `firebase functions:secrets:set`.
-- Los módulos (360, FOOH, Content) no se editan aquí: se arreglan en su repo y se vuelve a correr `tools/build.py`.
-- El Player no se toca.
+- Diseño: SGX Design System (radio 0, cortes de 45°, amarillo solo para acción, cian para telemetría). Tipografías gratis de Google Fonts: Orbitron, Chakra Petch, Exo 2 y Share Tech Mono. Colores retirados: #B87333, #00FFFF, #FFAA00.
+- Ningún ID de modelo de IA en el código, los commits ni los documentos. El modelo va en la variable `CLAUDE_MODEL` del servidor.
+- Llaves: solo en las variables del servidor. Nunca en el código, nunca con prefijo `VITE_`, nunca en el chat.
+- Antes de dar algo por hecho: `npm run build`, `npm test` y abrir `/`, `/ver/` y los tres estudios.
 - Antes de publicar, borrar o gastar, pregunta.

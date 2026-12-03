@@ -1,59 +1,73 @@
 # SGX Studio
 
-El estudio del equipo de Spatialgineers: **SGX360 Studio + FOOH Lab + Content Studio** en una sola app, con Claude adentro.
-Lo que se termina se sube a **Bunny Stream** y le llega al cliente por un link de **VisGen** (repo `sgx360visgen`).
-El Player es otro producto y no se toca desde aquí.
+Un solo sistema y un solo repo: **SGX360 Studio + FOOH Lab + Content Studio + el visor del cliente (VisGen)**, con Claude adentro.
+Lo que el equipo termina se sube a **Bunny Stream** y el cliente lo ve por un link del mismo sitio. El Player es otro producto y no se toca desde aquí.
 
 Fundadores: Danelson Maldonado González y Ricardo A. Hernández Díaz.
 
-## Cómo funciona
+## Qué hay en el repo
+
+| Carpeta | Qué es |
+|---|---|
+| `app/` | El Studio del equipo: entrada con Google, proyectos, los tres estudios y Entregas |
+| `modules/sgx360/` | SGX360 Studio (código fuente) |
+| `modules/fooh/` | FOOH Lab |
+| `modules/content/` | Content Studio (código fuente) |
+| `visor/` | VisGen, el visor del cliente: `/ver/?s=ID` |
+| `server.js`, `server/` | El servidor: Claude, Bunny, links del cliente |
+| `scripts/build.mjs` | Arma `dist/` con todo |
+| `firestore.rules`, `storage.rules` | Quién lee y escribe |
+
+## Cómo se conecta todo
 
 ```
-SGX Studio (sgx-content-hub.web.app)  ──TUS firmado──▶  Bunny Stream (4K 30 fps, HLS)
-   ├─ 360 · FOOH · Content (iframes)                         │
-   └─ Entregas: subir, publicar link                         ▼
-Firebase: Auth · Firestore · Storage · Functions   ──/api/share──▶  VisGen (sgx-visgen.web.app/?s=ID)
+Equipo ─▶ /            Studio: 360 · FOOH · Content ──exporta──▶ Entregas ──TUS firmado──▶ Bunny Stream (HLS)
+                              │ Claude: /api/claude                 │ "Publicar para cliente"
+Cliente ─▶ /ver/?s=ID  VisGen ◀── /api/share ◀── link (Firestore) ◀─┘
 ```
 
-- Los tres estudios no se editan: `tools/build.py` les inyecta `/runtime.js`, que les da `window.claude.use(...)` servido por Firebase
-  (db → Firestore `apps/{módulo}`, assets → Storage, sample → `/api/claude`, downloads → descarga + "Subir a Bunny").
-- Las llaves de Bunny y de Claude viven solo en Secret Manager. El navegador sube con una firma TUS de 24 h.
-- El cliente nunca toca Firestore: VisGen lee la función pública `share`.
+- Tiene la misma forma que la app del Summit (`summitxr`): un servidor Express que Google AI Studio publica en Cloud Run.
+- Los tres estudios hablan con el Studio por `window.claude.use(...)` (`app/runtime.js`): datos en Firestore, archivos en Storage, Claude por el servidor, y cada video exportado ofrece "Subir a Bunny".
+- Las llaves de Claude y de Bunny viven solo en el servidor. El navegador sube a Bunny con una firma de 24 horas.
+- El servidor no tiene permisos propios en Firestore: lee y escribe con la sesión de la persona, así que mandan las reglas.
+- El cliente no entra a Firestore: el visor pide `/api/share`.
 
-Diseño completo: `docs/superpowers/specs/2026-12-03-sgx-studio-design.md`.
-
-## Armar
-
-Clona `sgx360studioapp` y `sgxcontentstudio` al lado de este repo y corre:
+## Correr
 
 ```bash
-python3 tools/build.py
+npm install
 ```
-
-Sale `dist/` (no se sube al repo).
-
-## Pruebas
 
 ```bash
-cd functions && npm install && npm test
+npm run build
 ```
-
-## Configurar (una sola vez)
-
-1. Plan **Blaze** en el proyecto `sgx-content-hub` (Functions y Storage lo necesitan).
-2. Secretos (se escriben en la terminal, nunca en el chat ni en archivos):
-   ```bash
-   npx firebase-tools functions:secrets:set ANTHROPIC_API_KEY
-   npx firebase-tools functions:secrets:set BUNNY_STREAM_KEY
-   npx firebase-tools functions:secrets:set BUNNY_TOKEN_KEY   # escribe off si no usas token del CDN
-   ```
-3. `functions/.env`: `BUNNY_LIBRARY_ID`, `BUNNY_CDN_HOST` (vz-xxxx.b-cdn.net), `BUNNY_COLLECTION_ID` (opcional).
-4. `functions/.env.sgx-content-hub` (ignorado por git): `CLAUDE_MODEL=` con el modelo que use el equipo.
-5. En Bunny: encoding premium (para 1440p/2160p), webhook `https://sgx-content-hub.web.app/api/bunny-webhook`, CORS activo en el pull zone.
-6. Equipo: cualquier correo verificado `@spatialgineers.com`, o un doc en `team/{correo}`.
-
-## Desplegar
 
 ```bash
-npx firebase-tools deploy --only firestore,storage,functions,hosting
+npm start
 ```
+
+Abre `http://localhost:3000`. Para probar sin gastar en Claude: `CLAUDE_MOCK=1 npm start` (no funciona en producción).
+
+Pruebas:
+
+```bash
+npm test
+```
+
+## Configurar
+
+Variables del servidor (Cloud Run → Variables & Secrets). La lista completa está en `.env.example`. Nunca en el repo ni en el chat.
+
+| Variable | Qué es |
+|---|---|
+| `ANTHROPIC_API_KEY`, `CLAUDE_MODEL` | Claude para los estudios |
+| `BUNNY_STREAM_KEY`, `BUNNY_LIBRARY_ID`, `BUNNY_CDN_HOST` | La librería de Bunny Stream |
+
+Para saber si quedaron bien: `/api/claude/status` debe decir `live` y `/api/bunny/status` debe decir `ready: true`.
+
+- `firebase-applet-config.json` dice qué proyecto de Firebase usa la app.
+- Las reglas (`firestore.rules`, `storage.rules`) se publican en la consola de Firebase cuando cambian.
+- En Bunny: encoding premium para 1440p y 2160p, y CORS activo en el pull zone.
+- Equipo: cualquier correo `@spatialgineers.com` entra solo. Otros: `SGX_TEAM_EMAILS` o un documento en `team/{correo}`.
+
+Lo que falta por decidir está en `docs/PREGUNTAS_MCP.md`.

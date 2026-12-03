@@ -1,0 +1,9 @@
+{
+  "projectId": "sgx-content-hub",
+  "appId": "1:874784692459:web:9958adfe7ecc12ea9446ae",
+  "apiKey": "AIzaSyDnVRedbO6D6K6WBMqT6immHmXGzwohOAk",
+  "authDomain": "sgx-content-hub.firebaseapp.com",
+  "firestoreDatabaseId": "(default)",
+  "storageBucket": "sgx-content-hub.firebasestorage.app",
+  "messagingSenderId": "874784692459"
+}

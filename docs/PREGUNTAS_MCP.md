@@ -8,9 +8,21 @@ Leyenda: **[bloquea]** sin esto no se puede publicar o probar de verdad · **[de
 ## 1. AI Studio
 
 1. **[bloquea]** ¿Cómo entra el código de GitHub a AI Studio? En `summitxr` solo dice "el usuario publica desde AI Studio" y que los cambios de AI Studio no vuelven a GitHub. ¿Importas el repo, pegas un zip, o AI Studio lo lee directo?
-   - R:
+   - R: **Pull desde GitHub a AI Studio** (Danelson, 3 dic). `main` es lo que AI Studio jala.
 2. **[bloquea]** ¿AI Studio tiene un límite de tamaño? El repo pesa unos 130 MB (los modelos de personas y de profundidad son 120 MB) y `dist/` 193 MB. Si hay límite, esos modelos se mudan al CDN de Bunny.
-   - R:
+   - R: **No hay límite** (Danelson, 3 dic). Se pueden quitar modelos que no hagan falta; ver la nota de abajo.
+### Nota de la pregunta 2: qué modelos hay y qué se pierde al quitarlos
+
+Los tres se usan hoy; ninguno está de más. Quitar uno apaga una función:
+
+| Modelo | Peso | Quién lo usa | Si se quita |
+|---|---|---|---|
+| Personas (YOLOX + EfficientSAM), `modules/sgx360/packs/ml/people` | 54 MB | 360 y FOOH | No se puede poner un objeto detrás de la gente ni tapar personas |
+| Profundidad (Depth Anything V2 Small), `modules/fooh/packs/ml/depth` | 63 MB | FOOH | FOOH no saca la profundidad ni la luz del lugar: el piso y las paredes se marcan a mano |
+| Modelos 3D de marca y de muestra (GLB) | 6 MB | 360, FOOH y Content | Pesan poco: no vale la pena |
+
+- R (¿cuál se quita?):
+
 3. **[decide]** ¿SGX Studio va en una app nueva de AI Studio, o dentro de la app del Summit (`summitxr`)?
    - R:
 4. **[decide]** ¿Qué proyecto de Firebase usa? Opciones: el que AI Studio crea solo para cada app (como el del Summit), o `sgx-content-hub`, que se creó hoy. El archivo `firebase-applet-config.json` apunta ahora a `sgx-content-hub`.
@@ -23,7 +35,7 @@ Leyenda: **[bloquea]** sin esto no se puede publicar o probar de verdad · **[de
 ## 2. Claude
 
 7. **[bloquea]** ¿Se usa la misma llave y el mismo workspace de Anthropic del Highbot, o uno aparte para el Studio? (Recomendado: aparte, con su propio límite mensual.)
-   - R:
+   - R: **La del Highbot** (Danelson, 3 dic): la misma `ANTHROPIC_API_KEY` y su workspace. El gasto del Studio cuenta contra el límite mensual del Highbot.
 8. **[dato]** ¿Límite de gasto mensual para el Studio? El Render Node usa US$200 al mes.
    - R:
 9. **[decide]** El 360 trae su manual para Claude (`MANUAL_IA.md`). ¿FOOH y Content deben tener el suyo? ¿Quién lo escribe?
@@ -34,9 +46,9 @@ Leyenda: **[bloquea]** sin esto no se puede publicar o probar de verdad · **[de
 ## 3. Bunny
 
 11. **[bloquea]** Library ID y CDN host de la librería de Bunny Stream para entregas. ¿Ya existe una, o se crea una nueva solo para clientes?
-    - R:
+    - R: **Todavía no está lista** (Danelson, 3 dic): hay que preparar la librería. Hasta entonces Entregas avisa "Bunny no está configurado" y lo demás funciona.
 12. **[bloquea]** ¿La librería tiene encoding premium? Sin él Bunny solo saca hasta 1080p y el 360 en 4K se ve borroso.
-    - R:
+    - R: Pendiente: se decide al preparar la librería.
 13. **[decide]** ¿Los links del cliente llevan token del CDN (el video solo abre desde el visor) o quedan abiertos para quien tenga el enlace?
     - R:
 14. **[decide]** ¿Una colección de Bunny por cliente, por proyecto, o todo junto?

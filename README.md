@@ -14,8 +14,9 @@ Fundadores: Danelson Maldonado González y Ricardo A. Hernández Díaz.
 | `modules/fooh/` | FOOH Lab |
 | `modules/content/` | Content Studio (código fuente) |
 | `visor/` | VisGen, el visor del cliente: `/ver/?s=ID` |
+| `packs/` | La biblioteca común: modelos 3D de marca (`sgx/`) y el modelo de profundidad de FOOH (`ml/depth/`). El servidor la entrega en `/packs`; no se copia a `dist/` |
 | `server.js`, `server/` | El servidor: Claude, Bunny, links del cliente |
-| `scripts/build.mjs` | Arma `dist/` con todo |
+| `scripts/build.mjs` | Arma `dist/` (unos 9 MB; falla si pasa de 20 MB) |
 | `firestore.rules`, `storage.rules` | Quién lee y escribe |
 
 ## Cómo se conecta todo
@@ -69,5 +70,7 @@ Para saber si quedaron bien: `/api/claude/status` debe decir `live` y `/api/bunn
 - Las reglas (`firestore.rules`, `storage.rules`) se publican en la consola de Firebase cuando cambian.
 - En Bunny: encoding premium para 1440p y 2160p, y CORS activo en el pull zone.
 - Equipo: cualquier correo `@spatialgineers.com` entra solo. Otros: `SGX_TEAM_EMAILS` o un documento en `team/{correo}`.
+
+**Peso:** AI Studio no publica apps de más de 250 MB. Hoy son unos 101 MB con dependencias. Nada pesado entra a `dist/` ni se guarda dos veces.
 
 Lo que falta por decidir está en `docs/PREGUNTAS_MCP.md`.

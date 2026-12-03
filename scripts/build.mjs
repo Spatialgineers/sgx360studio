@@ -2,9 +2,11 @@
 //   npm run build
 // - app/              → dist/            (shell del equipo)
 // - visor/            → dist/ver/        (visor del cliente: /ver/?s=ID)
-// - modules/sgx360/   → dist/modules/sgx360/   (una página con todo adentro + packs)
+// - modules/sgx360/   → dist/modules/sgx360/   (una página con todo adentro)
 // - modules/content/  → dist/modules/content/
-// - modules/fooh/     → dist/modules/fooh/     (comparte los packs de personas y de marca con el 360)
+// - modules/fooh/     → dist/modules/fooh/
+// Los modelos (packs/) NO se copian a dist/: el servidor los entrega directo desde packs/ en /packs. AI Studio no
+// publica apps de más de 250 MB, y copiarlos era lo que la hacía pesar tanto.
 // A cada estudio se le pone /runtime.js como primer script: le da window.claude.use(...) servido por este servidor.
 import { build } from 'esbuild';
 import fs from 'node:fs';
@@ -53,13 +55,6 @@ ${body}
 <script>${js}</script>
 </body></html>`;
   write(path.join(out, 'index.html'), withRuntime(page, 'sgx360'));
-  // Pack 3D de SGX: se carga a pedido como texto base64 (.glb.txt). Los modelos de oclusión ya son JSON + texto.
-  const packs = path.join(W, 'packs');
-  for (const f of fs.readdirSync(packs, { recursive: true })) {
-    if (String(f).endsWith('.glb')) write(path.join(out, 'packs', f + '.txt'), b64(path.join(packs, f)));
-  }
-  if (fs.existsSync(path.join(packs, 'ml'))) cp(path.join(packs, 'ml'), path.join(out, 'packs', 'ml'));
-  return path.join(out, 'packs');
 }
 
 function buildContent() {
@@ -75,21 +70,18 @@ function buildContent() {
   for (const d of ['assets', 'draco']) if (fs.existsSync(path.join(C, d))) cp(path.join(C, d), path.join(out, d));
 }
 
-function buildFooh(packs360) {
+function buildFooh() {
   const F = path.join(ROOT, 'modules', 'fooh');
-  const out = path.join(MOD, 'fooh');
-  cp(F, out);
-  write(path.join(out, 'index.html'), withRuntime(read(path.join(F, 'index.html')), 'fooh'));
-  cp(path.join(packs360, 'ml', 'people'), path.join(out, 'packs', 'ml', 'people'));   // mismos archivos que el 360 (verificado por sha256)
-  cp(path.join(packs360, 'sgx'), path.join(out, 'packs', 'sgx'));
+  write(path.join(MOD, 'fooh', 'index.html'), withRuntime(read(path.join(F, 'index.html')), 'fooh'));
 }
 
 fs.rmSync(DIST, { recursive: true, force: true });
 cp(path.join(ROOT, 'app'), DIST);
 cp(path.join(ROOT, 'visor'), path.join(DIST, 'ver'));
 fs.copyFileSync(path.join(ROOT, 'app', 'brand', 'sgx-icon-y.png'), path.join(DIST, 'ver', 'sgx-icon-y.png'));
-const packs360 = await build360();
+await build360();
 buildContent();
-buildFooh(packs360);
+buildFooh();
 let size = 0; for (const f of fs.readdirSync(DIST, { recursive: true, withFileTypes: true })) if (f.isFile()) size += fs.statSync(path.join(f.parentPath ?? f.path, f.name)).size;
 console.log(`dist/ listo · ${(size / 1e6).toFixed(1)} MB`);
+if (size > 20e6) { console.error('dist/ pasa de 20 MB: algo pesado se está copiando (los modelos van en packs/, no en dist/).'); process.exit(1); }

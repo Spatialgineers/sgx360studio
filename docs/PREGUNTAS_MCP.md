@@ -10,18 +10,18 @@ Leyenda: **[bloquea]** sin esto no se puede publicar o probar de verdad · **[de
 1. **[bloquea]** ¿Cómo entra el código de GitHub a AI Studio? En `summitxr` solo dice "el usuario publica desde AI Studio" y que los cambios de AI Studio no vuelven a GitHub. ¿Importas el repo, pegas un zip, o AI Studio lo lee directo?
    - R: **Pull desde GitHub a AI Studio** (Danelson, 3 dic). `main` es lo que AI Studio jala.
 2. **[bloquea]** ¿AI Studio tiene un límite de tamaño? El repo pesa unos 130 MB (los modelos de personas y de profundidad son 120 MB) y `dist/` 193 MB. Si hay límite, esos modelos se mudan al CDN de Bunny.
-   - R: **No hay límite** (Danelson, 3 dic). Se pueden quitar modelos que no hagan falta; ver la nota de abajo.
-### Nota de la pregunta 2: qué modelos hay y qué se pierde al quitarlos
+   - R: **Sí hay límite: 250 MB** (AI Studio no dejó publicar, 3 dic). Se quitó el modelo de personas y los modelos ya no se copian a `dist/`. La app bajó de 343 MB a 101 MB.
 
-Los tres se usan hoy; ninguno está de más. Quitar uno apaga una función:
+### Nota de la pregunta 2: qué modelos quedan
 
-| Modelo | Peso | Quién lo usa | Si se quita |
+| Modelo | Peso | Quién lo usa | Dónde vive |
 |---|---|---|---|
-| Personas (YOLOX + EfficientSAM), `modules/sgx360/packs/ml/people` | 54 MB | 360 y FOOH | No se puede poner un objeto detrás de la gente ni tapar personas |
-| Profundidad (Depth Anything V2 Small), `modules/fooh/packs/ml/depth` | 63 MB | FOOH | FOOH no saca la profundidad ni la luz del lugar: el piso y las paredes se marcan a mano |
-| Modelos 3D de marca y de muestra (GLB) | 6 MB | 360, FOOH y Content | Pesan poco: no vale la pena |
+| Profundidad (Depth Anything V2 Small) | 66 MB | FOOH: "Calle en 3D y luz" | `packs/ml/depth` |
+| Modelos 3D de marca (GLB) | 2 MB | 360 y FOOH | `packs/sgx` |
+| Modelos de muestra del Content Studio | 3 MB | Content | `modules/content/assets` |
 
-- R (¿cuál se quita?):
+- Se quitó **Personas (YOLOX + EfficientSAM, 56 MB)**: ya no existen "Detectar gente" ni "Recortar objeto" en el 360, ni "Detectar gente" en FOOH. Los recortes que un proyecto ya traía guardados se siguen viendo.
+- Si hiciera falta bajar más, el modelo de profundidad se muda a `cdn.spatialgineers.com` y la app queda en unos 36 MB.
 
 3. **[decide]** ¿SGX Studio va en una app nueva de AI Studio, o dentro de la app del Summit (`summitxr`)?
    - R:

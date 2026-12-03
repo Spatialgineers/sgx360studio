@@ -1,7 +1,8 @@
 # CLAUDE.md · SGX Studio
 
 - Con el equipo, en español. Actualizaciones cortas y frecuentes.
-- **Un solo repo.** El Studio (`app/`), los tres estudios (`modules/`), el visor del cliente (`visor/`) y el servidor (`server.js`, `server/`) viven aquí. No se crean repos aparte para piezas de este sistema. El Player no se toca.
+- **Un solo repo.** El Studio (`app/`), los tres estudios (`modules/`), la biblioteca común (`packs/`), el visor del cliente (`visor/`) y el servidor (`server.js`, `server/`) viven aquí. No se crean repos aparte para piezas de este sistema. El Player no se toca.
+- **Peso:** AI Studio no publica más de 250 MB. Los modelos viven una sola vez en `packs/` y el servidor los entrega en `/packs`; nunca se copian a `dist/`. Antes de añadir un archivo de más de 5 MB, pregunta.
 - **Pipeline:** sigue el skill `sgx-aistudio-pipeline` (Claude → GitHub `main` → AI Studio → Cloud Run). Subir no es publicar.
 - **Forma de AI Studio**, igual que `summitxr`: servidor Express en Cloud Run, `npm run build` y `npm start`. Lo que AI Studio cambie no llega a GitHub: hay que pasarlo al repo a mano.
 - **El servidor no usa Admin SDK.** Verifica el ID token y habla con Firestore por REST con el token de la persona. Si una ruta necesita leer o escribir algo, la regla tiene que permitirlo.

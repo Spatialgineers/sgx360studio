@@ -170,6 +170,8 @@ app.get('/_blob/:id', async (req, res) => {
 
 // ------------------------------------------------------------------------------------------ la app
 if (!fs.existsSync(path.join(DIST, 'index.html'))) console.warn('[sgx] falta dist/: corre "npm run build"');
+// Los modelos (3D de marca y el de profundidad) se entregan directo desde packs/: no se copian a dist/.
+app.use('/packs', express.static(path.join(path.dirname(DIST), 'packs'), { fallthrough: false, maxAge: '1d' }));
 app.use(express.static(DIST, {
   setHeaders(res, file) {
     if (/[\\/]packs[\\/]|\.(glb|wasm)$/.test(file)) res.setHeader('Cache-Control', 'public, max-age=86400');

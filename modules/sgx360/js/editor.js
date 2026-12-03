@@ -12,7 +12,7 @@ import { loadLut, LUTS } from './compositor.js';
 import { TRANSITIONS, TRANSITION_GROUPS, TRANS_LABEL, EFFECTS, transitionDefaults, compUniforms, COMP_UNIFORMS, COMP_GLSL, setTransition, setEffects, syncDefines } from './compositor.js';
 import { exportMp4 as exportMp4Base, chooseCodec } from './export.js';
 import { node as renderNode, buildRenderJob, NODE_URL, DESKTOP } from './rendernode.js';
-import { MatteTex, setOcclusion, newStore, storeHas, detectPeople, cutObject, packStore, unpackStore, maskViewMesh, layerOccluded } from './occlusion.js';
+import { MatteTex, setOcclusion, newStore, storeHas, packStore, unpackStore, maskViewMesh, layerOccluded } from './occlusion.js';
 import { makeProxy, PROXY_MIN_WIDTH } from './proxy.js';
 import { playerHtml } from './xp_player.js';
 import { reviewHtml, parseReview } from './review.js';
@@ -51,8 +51,8 @@ const tapWord = (t) => (TOUCH ? String(t).replace(/Haz clic/g, 'Toca').replace(/
 const FILES = {};                                          // standalone: basename -> blob URL (imported assets)
 const baseName = (p) => String(p || '').split(/[\\/]/).pop();
 const brandUrl = (n) => (STANDALONE ? (window.__SGX_BRAND__ || {})[n] || '' : '/web/brand/' + n);
-const PACK_BASE = STANDALONE ? 'packs/' : '/web/packs/';
-const assetUrl = (path) => (String(path).startsWith('brand/') ? brandUrl(baseName(path)) : String(path).startsWith('pack/') ? PACK_BASE + String(path).slice(5) + '.txt' : String(path).startsWith('kit/') ? (KITURL[String(path).slice(4)] || (S.cloudApi?.kind === 'cloud' ? '/_blob/' + String(path).slice(4) : '')) : STANDALONE ? (FILES[baseName(path)] || '') : '/project/' + path);
+const PACK_BASE = '/packs/';                                 // una sola biblioteca para todo el Studio: la sirve el servidor desde packs/
+const assetUrl = (path) => (String(path).startsWith('brand/') ? brandUrl(baseName(path)) : String(path).startsWith('pack/') ? PACK_BASE + String(path).slice(5) : String(path).startsWith('kit/') ? (KITURL[String(path).slice(4)] || (S.cloudApi?.kind === 'cloud' ? '/_blob/' + String(path).slice(4) : '')) : STANDALONE ? (FILES[baseName(path)] || '') : '/project/' + path);
 const TYPE_COLOR = { text: '#5d8fd0', text3d: '#ff8a3d', image: '#00ddff', model: '#fdcc0d', particles: '#ffbb00', effect: '#aaaaaa', fx3d: '#14d9ff', screen: '#7ee7ff', audio: '#b07cff', cockpit: '#8fd16a', graphic: '#ffd84d', hotspot: '#3dff9a' };
 const FONTS = { 'Orbitron': '"Orbitron", system-ui, sans-serif', 'Space Grotesk': '"Space Grotesk", system-ui, sans-serif', 'Sistema (Inter/Arial)': 'Inter, "Helvetica Neue", Arial, sans-serif' };
 
@@ -464,14 +464,12 @@ async function refreshNadir() {
 let drag = null; const ptrs = new Map(); let pinch0 = 0, fov0 = 85;
 cv.addEventListener('pointerdown', (e) => {
   cv.setPointerCapture(e.pointerId);
-  if (S.occCut) { const r = cv.getBoundingClientRect(); const x = e.clientX - r.left, y = e.clientY - r.top; S.occCut.r = [x, y, x, y]; S.occCut.down = e.pointerId; drawOccCut(); return; }   // ✂ box around an object
   ptrs.set(e.pointerId, [e.clientX, e.clientY]);
   if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); fov0 = S.rf.on ? (reframeOf(S.project).mode === 'normal' ? S.rf.fov : S.rf.pfov) : S.fov; drag = null; return; }
   if (S.rec?.kind === 'layer') { const r = cv.getBoundingClientRect(); S.rec.ptr = [((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1)]; drag = null; return; }
   drag = { x: e.clientX, y: e.clientY, yaw: S.yaw, pitch: S.pitch, moved: 0 }; cv.style.cursor = 'grabbing'; if (S.rf.on && S.rec?.kind !== 'reframe') S.rf.free = true;
 });
 cv.addEventListener('pointermove', (e) => {
-  if (S.occCut) { if (S.occCut.down === e.pointerId && S.occCut.r) { const r = cv.getBoundingClientRect(); S.occCut.r[2] = clamp(e.clientX - r.left, 0, r.width); S.occCut.r[3] = clamp(e.clientY - r.top, 0, r.height); drawOccCut(); } return; }
   if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, [e.clientX, e.clientY]);
   if (S.rec?.kind === 'layer' && S.rec.ptr) { const r = cv.getBoundingClientRect(); S.rec.ptr = [((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1)]; return; }
   if (ptrs.size === 2 && pinch0) { const [a, b] = [...ptrs.values()]; const f = pinch0 / Math.max(10, Math.hypot(a[0] - b[0], a[1] - b[1])); if (S.rf.on) rfZoom(f, fov0); else S.fov = clamp(fov0 * f, 20, 130); return; }
@@ -481,7 +479,6 @@ cv.addEventListener('pointermove', (e) => {
   S.yaw = drag.yaw + dx * k; S.pitch = clamp(drag.pitch + dy * k, -1.55, 1.55);
 });
 const endPtr = (e) => {
-  if (S.occCut) { if (S.occCut.down === e.pointerId) { S.occCut.down = null; if (e.type === 'pointercancel') { S.occCut.r = null; drawOccCut(); } else occCutFinish(); } return; }
   ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = 0; cv.style.cursor = 'grab';
   if (S.rec?.kind === 'layer') { S.rec.ptr = null; return; }
   const d = drag; drag = null; if (!d || d.moved > 4 || e.type === 'pointercancel') return;
@@ -1388,7 +1385,7 @@ function renderSide() {
       side.append(sec('Recorte', [field('Entrada', tnum(C, 'in', { min: 0, max: (C.out ?? n) - 2, retime: true })), field('Salida', tnum(C, 'out', { def: n, min: (C.in ?? 0) + 2, max: n, retime: true })), el('div', { class: 'mut' }, `${fmtT(n)} disponibles · o arrastra sus bordes`)]));
       side.append(sec('Estabilización', stabSection(C)));
       side.append(sec('Orientación animada', aimSection(C), !!(C.aim?.keys?.length)));
-      side.append(sec('Gente y objetos delante', occClipSection(C), !!OCCV.busy || storeHas(MATTES[C.analysis])));
+      if (storeHas(MATTES[C.analysis])) side.append(sec('Recortes guardados', occClipSection(C)));
       const A = C.audio || (C.audio = {});
       side.append(sec('Experiencia', xpSection(C), !!C.hold));
       side.append(sec('Audio del clip', [rng('Volumen', A, 'volume', 0, 2, 0.01, { def: 1 }), field('Silenciar', chk(A, 'mute')), el('div', { class: 'mut' }, 'El sonido original del video. Se funde solo en las transiciones.')], false));
@@ -1447,7 +1444,7 @@ function layerInspector(side, L) {
     }
     if (L.type !== 'particles') k.push(L.type === 'cockpit' || P.vehicle ? null : krng(L, 'size', 2, 120, 0.5, { dp: 1, unit: '°' }), krng(L, 'roll', -180, 180, 1, { dp: 0, unit: '°' }));
     side.append(sec('Dónde está', k));
-    if (L.type !== 'cockpit' && !P.vehicle) side.append(sec('Gente delante', occLayerSection(L), occAny() || L.props?.occlude != null));
+    if (L.type !== 'cockpit' && !P.vehicle && occAny()) side.append(sec('Gente delante', occLayerSection(L), occAny() || L.props?.occlude != null));
   }
   if (L.type !== 'audio') side.append(keysSection(L));
   const k = [];
@@ -2742,7 +2739,7 @@ const AGENT_TOOLS = [
   { name: 'set_stabilization', description: 'Change a clip stabilization: enabled, sigma (smoothing in frames; bigger = steadier, 0..200; 300+ = locked orientation), horizon (0..1 leveling strength), heading_deg (turn the whole clip).', input_schema: { type: 'object', properties: { clip: { type: 'string' }, enabled: { type: 'boolean' }, sigma: { type: 'number' }, horizon: { type: 'number' }, heading_deg: { type: 'number' } }, required: ['clip'] } },
   { name: 'set_aim', description: 'Aim keys of a clip: what is in FRONT of the viewer at each moment (the camera turns smoothly between keys). keys: [{at (s), lon, lat}] = the point of the CURRENT output at that moment that must become the front. mode "replace" (default) or "add".', input_schema: { type: 'object', properties: { clip: { type: 'string' }, keys: { type: 'array', items: { type: 'object', properties: { at: { type: 'number' }, lon: { type: 'number' }, lat: { type: 'number' } } } }, mode: { type: 'string' } }, required: ['clip', 'keys'] } },
   { name: 'run_analysis', description: 'ONLY if the user explicitly asked to stabilize/analyze this clip (Insta360 FlowState footage is already stable). Analyze the camera motion of a clip video (minutes). fine=true: 2-frame baseline + pose graph (slower, ~20% less measurement noise). Waits until done.', input_schema: { type: 'object', properties: { clip: { type: 'string' }, fine: { type: 'boolean' } }, required: ['clip'] } },
-  { name: 'apply_ops', description: 'Apply edit ops (text, text3d, graphic, model, transition, intro, outro, look, effect, particles, hotspot, reframe, edit, remove, people, occlude, kit, style, clip, order, app…) exactly as in the manual plan format.', input_schema: { type: 'object', properties: { ops: { type: 'array', items: { type: 'object' } } }, required: ['ops'] } },
+  { name: 'apply_ops', description: 'Apply edit ops (text, text3d, graphic, model, transition, intro, outro, look, effect, particles, hotspot, reframe, edit, remove, kit, style, clip, order, app…) exactly as in the manual plan format.', input_schema: { type: 'object', properties: { ops: { type: 'array', items: { type: 'object' } } }, required: ['ops'] } },
   { name: 'node', description: 'SGX Render Node: action "status" (GPU, tasks with phase/progress/errors), "prepare60" (RIFE 60 fps of all masters or clips[]), "render" (preset, engine studio|fast, quality) — prepare60/render only if the user asked.', input_schema: { type: 'object', properties: { action: { type: 'string' }, clips: { type: 'array', items: { type: 'string' } }, preset: { type: 'string' }, engine: { type: 'string' }, quality: { type: 'string' } }, required: ['action'] } },
   { name: 'finish', description: 'End: summary for the user (Spanish, 1-4 sentences, with measured numbers).', input_schema: { type: 'object', properties: { say: { type: 'string' } }, required: ['say'] } },
 ];
@@ -2838,8 +2835,6 @@ async function applyAIPlan(plan, o = {}) {
   await rebuildAll(); refreshNadir(); renderRfBar(); markDirty();
   if (focus) { const tr = transitionAt(S.tl, focus.k); if (tr) { const i = S.tl.clips.indexOf(tr.B); focus.k = clamp(tr.B.off + (S.tl.trans[i - 1]?.frames | 0) + 2, 0, total() - 1); } }
   if (focus && !o.noFocus) { await seek(focus.k); if (focus.lon != null) flyTo(focus.lon, focus.lat || 0); }
-  const ppl = [...(S.aiPeople || [])]; S.aiPeople = null;
-  if (ppl.length && !o.noUndo) (async () => { for (const id of ppl) await occDetect(id, { quiet: true }); })();      // minutes: not part of the undo step
   const app = [...(S.aiApp || [])]; S.aiApp = null;
   if (app.length && !o.noUndo) (async () => { for (const a of app) { try { await aiRunApp(a); } catch (e) { toast(`${a.action}: ${e.message || e}`, { kind: 'err' }); } } })();
   return { done, errs, changed: done.length > 0, focus };
@@ -3044,16 +3039,6 @@ async function aiOp(op) {
     case 'note_done': {
       const R = (P.reviews || []).find((x) => x.review_id === op.review); const n = R?.notes?.find((x) => x.id === op.note); if (!n) throw new Error('nota no encontrada'); n.done = true; return { label: 'Nota resuelta ✓' };
     }
-    case 'occlude': {                                     // real people / objects of the video in front of (or behind) a layer
-      const L = (P.layers || []).find((l) => l.id === op.id); if (!L) throw new Error(`no existe la capa ${op.id}`); const Pp = L.props || (L.props = {});
-      if (op.mode === 'on' || op.mode === true) Pp.occlude = true; else if (op.mode === 'off' || op.mode === false) Pp.occlude = false; else if (op.mode === 'auto') delete Pp.occlude;
-      if (op.dist != null && Number.isFinite(+op.dist)) Pp.occ_dist_m = clamp(+op.dist, 0, 30);
-      return { label: `${layerOccluded(L) ? 'Gente delante de' : 'Siempre encima:'} ${qt(Pp.text || Pp.title || layerName(L))}` };
-    }
-    case 'people': {                                      // detect the people of a clip (runs after the plan, in the background)
-      const c = aiClip(op.clip); if (isTitleClip(c.cfg)) throw new Error('ese clip no es un video');
-      (S.aiPeople = S.aiPeople || new Set()).add(c.id); return { label: `Detectar gente en ${qt(sceneName(c))}` };
-    }
     case 'app': {                                         // app processes (analysis, proxies, RIFE, render, save): run after the plan
       const A = String(op.action || ''); if (!['analyze', 'proxy', 'prepare60', 'render', 'save'].includes(A)) throw new Error(`acción ${A} desconocida`);
       if (op.clip) aiClip(op.clip); (S.aiApp = S.aiApp || []).push(op);
@@ -3069,8 +3054,6 @@ async function aiOp(op) {
 // Pixels live in MATTES (one store per video); the settings (on/off, objects, distances) live in the project, so they undo.
 const MATTES = {};
 const OCCV = { slots: [new MatteTex(), new MatteTex()], busy: null, mask: null };
-const ML_BASE = PACK_BASE + 'ml/people/';
-if (!STANDALONE && !window.TFJS_LOCAL) window.TFJS_LOCAL = '/web/vendor/tf.min.js';
 const occCfgW = () => S.project.occlusion || (S.project.occlusion = { on: true, cam_h: 1.6, rate: 6, media: {} });
 const occMediaW = (key) => { const O = occCfgW(); O.media = O.media || {}; return O.media[key] || (O.media[key] = { people: true, objects: [] }); };
 const occSettingsOf = (key) => S.project.occlusion?.media?.[key] || { people: true, objects: [] };
@@ -3086,93 +3069,18 @@ function occPreview(k) {
   else if (!want && S.os._mask?.parent) S.os.scene.remove(S.os._mask);
 }
 function occSaved(key) { const st = MATTES[key]; if (st) st.saveRev = null; markDirty(); }
-const camMoves = (an, f0, f1) => { let mx = 0; const q0 = an.quat[f0]; for (let f = f0; f < f1; f += 5) { const q = an.quat[f]; const d = Math.abs(q0[0] * q[0] + q0[1] * q[1] + q0[2] * q[2] + q0[3] * q[3]); mx = Math.max(mx, 2 * Math.acos(Math.min(1, d)) * R2D); } return mx > 4; };
-function occBusyStart(key, kind, label) {
-  const ctrl = new AbortController(); const t = toast(label, { kind: 'busy', sticky: true, action: { label: 'Cancelar', fn: () => ctrl.abort() } });
-  OCCV.busy = { key, kind, ctrl, msg: '', t }; renderSide(); return OCCV.busy;
-}
-function occBusyMsg(label, x, msg) { const B = OCCV.busy; if (!B) return; B.msg = `${Math.round(x * 100)}% · ${msg}`; B.t.set(`${label} · ${B.msg}`, 'busy', true); const a = document.querySelector('#side .occ-busy .sgx-alert__msg'); if (a) a.textContent = B.msg; }
-async function occDetect(clipId, o = {}) {
-  const C = clipCfg(clipId); if (!C || isTitleClip(C)) { toast('Elige un clip de video', { kind: 'err' }); return; }
-  const m = mediaOf(C);
-  if (OCCV.busy) { toast('Ya hay una detección en marcha: espera o cancélala.', { kind: 'err' }); return; }
-  if (m.missing || (!m.file && !m.blob && !m.url)) { toast(`Falta ${short(m.name, 20)}: vincúlalo para detectar la gente.`, { kind: 'err' }); return; }
-  if (ANALYZING[m.key]) { toast('Esperando a que termine de estabilizarse…', { ms: 3000 }); await analysisChain; }
-  if (S.playing) pause();
-  const O = occCfgW(); O.on = true; const B = occBusyStart(m.key, 'people', `Detectando gente en ${short(m.name, 18)}`);
-  try {
-    const n = m.an.quat.length; const st = MATTES[m.key] || newStore();
-    await detectPeople({ media: m, an: m.an, f0: C.in ?? 0, f1: C.out ?? n, rate: O.rate || 6, camH: O.cam_h || 1.6, base: ML_BASE, st, signal: B.ctrl.signal, onProgress: (x, msg) => occBusyMsg('Detectando gente', x, msg) });
-    MATTES[m.key] = st; occMediaW(m.key).people = true; occSaved(m.key);
-    const tagged = S.project.layers.filter((L) => layerOccluded(L)).length;
-    B.t.set(st.count ? `Listo: hasta ${st.count} persona${st.count === 1 ? '' : 's'} por cuadro. ${tagged ? `Pasan por delante de ${tagged} capa(s) pegadas a la escena.` : 'Pasan por delante de las capas pegadas a la escena (pines, modelos 3D…).'}` : 'No encontré gente en este clip.', st.count ? 'ok' : '');
-    if (st.count && !o.quiet) { S.occView = true; setTimeout(() => { S.occView = false; draw(); }, 2500); }
-  } catch (e) { B.t.set(e.name === 'AbortError' ? 'Detección cancelada' : 'No se pudo detectar la gente: ' + (e.message || e), e.name === 'AbortError' ? '' : 'err'); console.warn('people', e); }
-  finally { OCCV.busy = null; renderSide(); draw(); }
-}
-// ✂ cut an object out: drag a box around it in the viewer
-function occCutStart(clipId) {
-  const c = S.tl.clips.find((x) => x.id === clipId); if (!c || isTitleClip(c.cfg)) return;
-  if (OCCV.busy) { toast('Ya hay una detección en marcha.', { kind: 'err' }); return; }
-  if (S.playing) pause(); if (S.flat) { S.flat = false; $('#bFlat')?.classList.remove('is-active'); } if (S.rf.on) toggleReframe(false);
-  const k = Math.round(S.k); if (k < c.off || k >= c.off + c.L) seek(c.off + Math.round(c.L / 2));
-  S.occCut = { clip: clipId, r: null }; document.documentElement.classList.add('occcut');
-  S.occCut.t = toast(TOUCH ? 'Arrastra el dedo para encerrar el objeto (una columna, un árbol, un carro…)' : 'Arrastra un recuadro alrededor del objeto (una columna, un árbol, un carro…)', { sticky: true, action: { label: 'Salir', fn: () => occCutEnd(true) } });
-  drawOccCut();
-}
-function occCutEnd(closeToast) { if (!S.occCut) return; if (closeToast !== false) S.occCut.t?.close(); S.occCut = null; document.documentElement.classList.remove('occcut'); drawOccCut(); }
-function drawOccCut() {
-  const c = $('#occCv'); if (!c) return; const r = S.occCut?.r; c.hidden = !S.occCut; if (!S.occCut) return;
-  const dpr = Math.min(devicePixelRatio, 2); if (c.width !== Math.round(VW * dpr) || c.height !== Math.round(VH * dpr)) { c.width = Math.round(VW * dpr); c.height = Math.round(VH * dpr); }
-  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, VW, VH);
-  if (!r) return; const x = Math.min(r[0], r[2]), y = Math.min(r[1], r[3]), w = Math.abs(r[2] - r[0]), h = Math.abs(r[3] - r[1]);
-  g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, 0, VW, y); g.fillRect(0, y + h, VW, VH - y - h); g.fillRect(0, y, x, h); g.fillRect(x + w, y, VW - x - w, h);
-  g.strokeStyle = '#00ddff'; g.lineWidth = 2; g.setLineDash([6, 4]); g.strokeRect(x, y, w, h); g.setLineDash([]);
-}
-async function occCutFinish() {
-  const cut = S.occCut; const r = cut.r; occCutEnd(); if (!r || Math.abs(r[2] - r[0]) < 8 || Math.abs(r[3] - r[1]) < 8) { toast('El recuadro es muy pequeño', { kind: 'err' }); return; }
-  const c = S.tl.clips.find((x) => x.id === cut.clip); const k = clamp(Math.round(S.k), c.off, c.off + c.L - 1); const f = clamp(Math.round(srcF(c, k)), 0, c.plan.n - 1);
-  const R0 = cv.getBoundingClientRect(); const nd = (x, y) => [x / R0.width * 2 - 1, -(y / R0.height * 2 - 1)]; const x0 = Math.min(r[0], r[2]), x1 = Math.max(r[0], r[2]), y0 = Math.min(r[1], r[3]), y1 = Math.max(r[1], r[3]);
-  const pts = [[x0, y0], [x1, y0], [x0, y1], [x1, y1], [(x0 + x1) / 2, y0], [(x0 + x1) / 2, y1], [x0, (y0 + y1) / 2], [x1, (y0 + y1) / 2]];
-  const corners = pts.map(([x, y]) => c.plan.outputToCam(f, pickDir(...nd(x, y))));
-  const m = mediaOf(c.cfg); const M = occMediaW(m.key); const id = (() => { let i = 1; const ids = new Set(Object.values(S.project.occlusion?.media || {}).flatMap((x) => (x.objects || []).map((o) => o.id))); while (ids.has('ob' + i)) i++; return 'ob' + i; })();
-  const track = camMoves(m.an, c.cfg.in ?? 0, c.cfg.out ?? m.an.quat.length);
-  await occRunCut(c.cfg, { id, name: 'Objeto ' + id.slice(2), on: true, dist_m: 0, track, f, corners: corners.map((d) => d.map((v) => +v.toFixed(5))) }, true);
-}
-async function occRunCut(cfg, ob, isNew) {
-  const m = mediaOf(cfg); if (m.missing || (!m.file && !m.blob && !m.url)) { toast(`Falta ${short(m.name, 20)}: vincúlalo primero.`, { kind: 'err' }); return; }
-  const B = occBusyStart(m.key, 'obj', ob.track ? 'Recortando y siguiendo el objeto' : 'Recortando el objeto');
-  try {
-    const st = MATTES[m.key] || newStore(); const n = m.an.quat.length;
-    const r = await cutObject({ media: m, an: m.an, f: ob.f, corners: ob.corners, id: ob.id, base: ML_BASE, st, track: !!ob.track, f0: cfg.in ?? 0, f1: cfg.out ?? n, rate: occCfgW().rate || 6, signal: B.ctrl.signal, onProgress: (x, msg) => occBusyMsg('Objeto', x, msg) });
-    MATTES[m.key] = st; pushUndo(true); occCfgW().on = true; const M = occMediaW(m.key);
-    if (isNew) M.objects.push(ob); else { const o0 = M.objects.find((x) => x.id === ob.id); if (o0) Object.assign(o0, ob); }
-    occSaved(m.key); S.occView = true; setTimeout(() => { S.occView = false; draw(); }, 2500);
-    B.t.set(`${ob.name}: ${ob.track ? `seguido en ${r.n} cuadros` : 'fijo (cámara quieta)'}. Pasa por delante de tus capas en la escena.`, 'ok');
-  } catch (e) { B.t.set(e.name === 'AbortError' ? 'Recorte cancelado' : 'No se pudo recortar: ' + (e.message || e), e.name === 'AbortError' ? '' : 'err'); console.warn('cut', e); }
-  finally { OCCV.busy = null; renderSide(); draw(); }
-}
-function occClipSection(C) {
+function occClipSection(C) {            // solo para proyectos que ya traen recortes guardados: se ven, se apagan o se quitan
   const m = mediaOf(C); const st = MATTES[m.key]; const O = S.project.occlusion || {}; const M = O.media?.[m.key] || { people: true, objects: [] }; const k = [];
-  k.push(hintBox('Como en FOOH Lab: la gente y los objetos reales del video pasan por delante de tus pines, modelos 3D y textos pegados a la escena.'));
-  const B = OCCV.busy;
-  if (B && B.key === m.key) k.push(el('div', { class: 'occ-busy' }, alertBox(B.kind === 'obj' ? 'recortando' : 'detectando', B.msg || 'cargando…', btn('Cancelar', () => B.ctrl.abort(), 'dng'))));
   const np = st ? st.people.size : 0;
-  k.push(el('div', { class: 'sgx-readout' }, np ? `Gente: hasta ${st.count} por cuadro · ${np} cuadros` : 'Gente: sin detectar'));
-  if (np) k.push(field('Gente delante', chk(occMediaW(m.key), 'people', { def: true })));
-  k.push(field('Detalle', seg(occCfgW(), 'rate', [[3, 'Rápido'], [6, 'Normal'], [12, 'Fino']], { def: 6 })));
-  k.push(rng('Altura cámara', occCfgW(), 'cam_h', 0.5, 4, 0.05, { def: 1.6, dp: 2, unit: ' m' }));
-  k.push(chips(btn(np ? '↻ Volver a detectar' : '👤 Detectar gente', () => occDetect(C.id), 'sgx-btn--ground', 'Busca y recorta a la gente de este clip (se calcula aquí, en tu navegador)'),
-    np ? btn('Quitar', () => { st.people.clear(); st.peopleKeys = []; st.count = 0; st.rev++; occSaved(m.key); renderSide(); draw(); }, 'sgx-btn--quiet', 'Olvidar la gente detectada') : null));
+  if (np) k.push(el('div', { class: 'sgx-readout' }, `Gente: hasta ${st.count} por cuadro · ${np} cuadros`), field('Gente delante', chk(occMediaW(m.key), 'people', { def: true })),
+    chips(btn('Quitar', () => { st.people.clear(); st.peopleKeys = []; st.count = 0; st.rev++; occSaved(m.key); renderSide(); draw(); }, 'sgx-btn--quiet', 'Olvidar la gente guardada')));
   for (const ob of M.objects || []) {
     k.push(el('div', { class: 'occ-ob' }, el('b', {}, ob.name), el('span', { class: 'badge' }, ob.track ? 'sigue' : 'fijo'), st?.objects[ob.id] ? null : el('span', { class: 'badge warn' }, 'sin datos'),
       el('label', { class: 'occ-on', title: 'Activo' }, chk(ob, 'on', { def: true })),
       btn('✕', () => { pushUndo(true); M.objects = M.objects.filter((x) => x !== ob); if (st) { delete st.objects[ob.id]; st.rev++; } occSaved(m.key); renderSide(); draw(); }, 'dng', 'Quitar este objeto')));
     k.push(rng('Distancia', ob, 'dist_m', 0, 30, 0.5, { def: 0, dp: 1, unit: ' m' }));
-    k.push(chips(btn(ob.track ? 'Hacerlo fijo' : 'Seguirlo en el clip', () => occRunCut(C, { ...ob, track: !ob.track }, false), 'sgx-btn--quiet', ob.track ? 'Un solo recorte para todo el clip (cámara en trípode)' : 'Recalcular el recorte cuadro a cuadro (cámara en movimiento)')));
   }
-  k.push(chips(btn('✂ Recortar objeto…', () => occCutStart(C.id), '', 'Arrastra un recuadro alrededor de una columna, un árbol, un carro… y pasará por delante de tus capas')));
-  if (occAny()) k.push(field('Ver máscara', (() => { const i = el('input', { type: 'checkbox' }); i.checked = !!S.occView; i.onchange = () => { S.occView = i.checked; draw(); }; return i; })()), field('Activado', chk(occCfgW(), 'on', { def: true })));
+  k.push(field('Ver máscara', (() => { const i = el('input', { type: 'checkbox' }); i.checked = !!S.occView; i.onchange = () => { S.occView = i.checked; draw(); }; return i; })()), field('Activado', chk(occCfgW(), 'on', { def: true })));
   return k;
 }
 function occLayerSection(L) {
@@ -3181,7 +3089,6 @@ function occLayerSection(L) {
   const on = layerOccluded(L);
   k.push(el('div', { class: 'mut' }, cur === 'auto' ? (on ? 'Auto: está pegada a la escena, así que la gente real pasa por delante.' : 'Auto: está fija a la salida (como un título), así que queda encima.') : on ? 'La gente y los objetos recortados del video pasan por delante.' : 'Siempre encima del video.'));
   if (on) k.push(rng('Distancia', P, 'occ_dist_m', 0, 30, 0.5, { def: 0, dp: 1, unit: ' m' }), el('div', { class: 'mut' }, (+P.occ_dist_m || 0) > 0 ? `Solo lo que está a menos de ${(+P.occ_dist_m).toFixed(1)} m de la cámara pasa por delante.` : '0 = lejos: toda la gente pasa por delante.'));
-  if (!occAny()) k.push(chips(btn('👤 Detectar gente', () => { const c = activeClipAt(Math.round(S.k)); if (c && !isTitleClip(c.cfg)) occDetect(c.id); else toast('Pon el cursor sobre un clip de video', { kind: 'err' }); }, 'sgx-btn--ground', 'Busca la gente del clip bajo el cursor')));
   return k;
 }
 // persistence: cloud / this browser (packed text blobs), or the local server (uploaded file)
@@ -4356,7 +4263,7 @@ function moreDialog() {
   const n = warnings().filter((w) => w.lvl !== 'info').length;
   const row = (label, fn, cls = '') => el('button', { class: 'rowbtn ' + cls, onclick: () => { closeModal(); fn(); } }, el('span', {}, label));
   const nOpen = allNotes().filter((x) => !x.n.done).length;
-  openModal('Más', CL.fn ? row('✦ Claude: pídele que lo haga', openClaude) : null, row('👤 Gente delante de tus capas (este clip)', () => { closeModal(); const c = activeClipAt(Math.round(S.k)); if (!c || isTitleClip(c.cfg)) { toast('Pon el cursor sobre un clip de video', { kind: 'err' }); return; } if (S.mode !== 'studio') setMode('studio'); S.selClip = c.id; S.sel = null; S.secOpen = S.secOpen || {}; S.secOpen['Gente y objetos delante'] = true; renderSide(); if (!storeHas(MATTES[c.cfg.analysis])) occDetect(c.id); }), row('▶ Modo Experiencia', () => enterXP(0)), row(`✎ Revisiones del cliente${nOpen ? ` (${nOpen})` : ''}`, reviewsDialog), row('▭ Encuadre (video plano / tiny planet)', () => toggleReframe(true)), row('▦ Paquete de entrega', () => exportDialog({ delivery: true })), row('◔ Estadísticas del tour', statsDialog), row('▦ Nuevo desde plantilla', newDialog), row(`◈ Clientes${S.project.kit ? ' · ' + S.project.kit.name : ''}`, kitsDialog), row(S.mode === 'quick' ? '⚙ Cambiar a Studio' : '⚡ Cambiar a Rápido', () => setMode(S.mode === 'quick' ? 'studio' : 'quick')), row('↶ Deshacer', undo), row('☁ Mis proyectos en la nube', projectsDialog), row('✓ Guardar ahora', () => $('#bSave').click()),
+  openModal('Más', CL.fn ? row('✦ Claude: pídele que lo haga', openClaude) : null, row('▶ Modo Experiencia', () => enterXP(0)), row(`✎ Revisiones del cliente${nOpen ? ` (${nOpen})` : ''}`, reviewsDialog), row('▭ Encuadre (video plano / tiny planet)', () => toggleReframe(true)), row('▦ Paquete de entrega', () => exportDialog({ delivery: true })), row('◔ Estadísticas del tour', statsDialog), row('▦ Nuevo desde plantilla', newDialog), row(`◈ Clientes${S.project.kit ? ' · ' + S.project.kit.name : ''}`, kitsDialog), row(S.mode === 'quick' ? '⚙ Cambiar a Studio' : '⚡ Cambiar a Rápido', () => setMode(S.mode === 'quick' ? 'studio' : 'quick')), row('↶ Deshacer', undo), row('☁ Mis proyectos en la nube', projectsDialog), row('✓ Guardar ahora', () => $('#bSave').click()),
     row(S.vrOk ? '◐ Ver en VR' : '◐ VR (abre en un visor)', () => $('#bVR').click()), row(`⚠ Avisos${n ? ` (${n})` : ''}`, () => setSheet('sys')), row(`⏱ Tiempos en ${S.units === 'fr' ? 'segundos' : 'frames'}`, toggleUnits),
     row('✦ Crear intro', () => titlesDialog('intro')), row('✦ Crear outro / créditos', () => titlesDialog('outro')), row('▤ Resumen del render', summaryDialog), row('? Ayuda', helpDialog));
 }
@@ -4397,7 +4304,7 @@ async function boot() {
   if (!project.clips.length) $('#hint').append(el('span', {}, 'Importa un video 360 para empezar'));
   status(STANDALONE ? 'demo · importa tu video 360' : 'listo');
   showGuide();
-  window.sgxEditor = { _analyze: analyzeVideo, _probe: (f) => probeStream(f, true), _exportOcc: (o) => exportMp4({ project: cleanProject(), analyses: S.analyses, mediaOf, urlFor: assetUrl, titleCanvas, ...o }), MATTES, OCCV, occDetect, occCutStart, occCutFinish, occPreview, occClipSection, CL, initClaude, openClaude, closeClaude, clSend, applyAIPlan, projBrief, clImages, clPrompt, toggleReframe, rfKeyHere, rfFix, refreshNadir, nadirSection, deliveryPlan, DELIVERY, reviewExportDialog, reviewsDialog, importReviewText, allNotes, goNote, statsDialog, importStatsData, producerExport, exportRange, enterXP, exitXP, xpAct, buildTour, addHotspot, makeProxy, runProxy, renderXChip, newFromTemplate, applyKit, addGraphic, kitsDialog, newDialog, brand, listKits, TEMPLATES, _audio: { audioPlan, renderMix, AUDIO }, startRec, stopRec, recSample, toggleKey, refreshKeyWidgets, withKeys, setKey, renderSide, renderTimeline, viewDir, exportPackage, importPackage, openCloudProject, newEmptyProject, TRANSITIONS, insertSpace, addScreen, applyStyle, setMode, STYLES, runAnalysis, exportDialogBrowser, exportMp4Raw: (o) => exportMp4(o), mediaOf, assetUrl, titleCanvas, cleanProject, projectsDialog, openCloudProject, cloudSave, addAimKeyHere, newEmptyProject, _portals: PORTALS, _portalScene: portalScene, S, seek, addLayer, select, selectClip, save, draw, play, pause, renderer, cam, rebuildAll, setAnchorMode, placeAt, splitAtPlayhead, addClipFromMedia, removeClip, importFiles, exportDialog, setTab, buildTitles, titlesDialog, summaryDialog, warnings, focusLayer, moveClip, setTransitionType, dropSpec, toast };
+  window.sgxEditor = { _analyze: analyzeVideo, _probe: (f) => probeStream(f, true), _exportOcc: (o) => exportMp4({ project: cleanProject(), analyses: S.analyses, mediaOf, urlFor: assetUrl, titleCanvas, ...o }), MATTES, OCCV, occPreview, occClipSection, CL, initClaude, openClaude, closeClaude, clSend, applyAIPlan, projBrief, clImages, clPrompt, toggleReframe, rfKeyHere, rfFix, refreshNadir, nadirSection, deliveryPlan, DELIVERY, reviewExportDialog, reviewsDialog, importReviewText, allNotes, goNote, statsDialog, importStatsData, producerExport, exportRange, enterXP, exitXP, xpAct, buildTour, addHotspot, makeProxy, runProxy, renderXChip, newFromTemplate, applyKit, addGraphic, kitsDialog, newDialog, brand, listKits, TEMPLATES, _audio: { audioPlan, renderMix, AUDIO }, startRec, stopRec, recSample, toggleKey, refreshKeyWidgets, withKeys, setKey, renderSide, renderTimeline, viewDir, exportPackage, importPackage, openCloudProject, newEmptyProject, TRANSITIONS, insertSpace, addScreen, applyStyle, setMode, STYLES, runAnalysis, exportDialogBrowser, exportMp4Raw: (o) => exportMp4(o), mediaOf, assetUrl, titleCanvas, cleanProject, projectsDialog, openCloudProject, cloudSave, addAimKeyHere, newEmptyProject, _portals: PORTALS, _portalScene: portalScene, S, seek, addLayer, select, selectClip, save, draw, play, pause, renderer, cam, rebuildAll, setAnchorMode, placeAt, splitAtPlayhead, addClipFromMedia, removeClip, importFiles, exportDialog, setTab, buildTitles, titlesDialog, summaryDialog, warnings, focusLayer, moveClip, setTransitionType, dropSpec, toast };
 }
 function showGuide() {                                        // first visit: three steps, dismissible, remembered per browser
   let seen = false; try { seen = localStorage.getItem('sgx360.guide') === '1'; } catch (e) { /* storage blocked */ }
@@ -4443,7 +4350,6 @@ document.querySelectorAll('[data-add]').forEach((b) => b.onclick = () => {
 document.querySelectorAll('[data-add]').forEach((b) => { const t = b.dataset.add; if (t !== 'image' && t !== 'model') dragSource(b, { kind: 'layer', type: t, label: LAYER_WORD[t], extra: {} }); });
 addEventListener('keydown', (e) => {
   if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-  if (e.code === 'Escape' && S.occCut) { occCutEnd(); return; }
   if (e.code === 'Escape' && S.xp) { exitXP(); return; }
   if (e.code === 'Escape' && S.rf.on && $('#modalWrap').hidden) { toggleReframe(false); return; }
   if (e.code === 'Escape') { setPlace(false); closeModal(); if (S.selTrans != null || S.sel || S.selClip) { S.sel = S.selClip = S.selTrans = null; renderTimeline(); renderSide(); } return; }

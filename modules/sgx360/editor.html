@@ -493,8 +493,6 @@ html.ia .clhd #clX{font-size:.62rem}
 html.cl-busy #clChat{cursor:progress}
 
 /* v13: gente y objetos delante (oclusión) */
-#occCv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
-html.occcut #cv{cursor:crosshair!important;touch-action:none}
 .occ-ob{display:flex;align-items:center;gap:6px;margin:10px 0 2px}.occ-ob b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .occ-ob .occ-on{display:flex;align-items:center}.badge.warn{background:rgba(255,170,0,.18);color:#ffb84d}
 </style></head>
@@ -543,7 +541,7 @@ html.occcut #cv{cursor:crosshair!important;touch-action:none}
   <div id="status" class="sgx-readout">iniciando…</div>
   <div id="mini"><canvas id="miniCv"></canvas><span class="tag">360° · mapa</span></div>
   <div id="dropmark" hidden><i></i><span>Soltar aquí</span></div>
-  <canvas id="rfMask" hidden></canvas><canvas id="occCv" hidden></canvas><div id="rfbar" hidden aria-label="Encuadre"></div>
+  <canvas id="rfMask" hidden></canvas><div id="rfbar" hidden aria-label="Encuadre"></div>
   <div id="xpbar" aria-label="Experiencia"></div><div id="xpcard" hidden></div>
  </main>
 

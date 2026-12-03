@@ -2,6 +2,7 @@
 
 - Con el equipo, en español. Actualizaciones cortas y frecuentes.
 - **Un solo repo.** El Studio (`app/`), los tres estudios (`modules/`), el visor del cliente (`visor/`) y el servidor (`server.js`, `server/`) viven aquí. No se crean repos aparte para piezas de este sistema. El Player no se toca.
+- **Pipeline:** sigue el skill `sgx-aistudio-pipeline` (Claude → GitHub `main` → AI Studio → Cloud Run). Subir no es publicar.
 - **Forma de AI Studio**, igual que `summitxr`: servidor Express en Cloud Run, `npm run build` y `npm start`. Lo que AI Studio cambie no llega a GitHub: hay que pasarlo al repo a mano.
 - **El servidor no usa Admin SDK.** Verifica el ID token y habla con Firestore por REST con el token de la persona. Si una ruta necesita leer o escribir algo, la regla tiene que permitirlo.
 - Marca: "Spatialgineers Summit" (nunca "SGX Summit"); nada de lenguaje de pilotos, aviación ni espacio. Se nombra a los dos fundadores: Danelson Maldonado González y Ricardo A. Hernández Díaz.

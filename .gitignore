@@ -1,0 +1,9 @@
+dist/
+.firebase/
+functions/node_modules/
+functions/.env.sgx-content-hub
+functions/.env.local
+functions/.secret.local
+*.log
+.DS_Store
+__pycache__/

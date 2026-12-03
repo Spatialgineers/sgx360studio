@@ -1,0 +1,18 @@
+rules_version = '2';
+
+// Archivos de los módulos (claude.use('assets')): el equipo sube; se sirven por /_blob/<id> con un enlace
+// imposible de adivinar, igual que los assets de un artifact.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function isTeam() {
+      return signedIn() && (request.auth.token.email.matches('.*@spatialgineers[.]com$')
+        || firestore.exists(/databases/(default)/documents/team/$(request.auth.token.email)));
+    }
+    match /blobs/{id} {
+      allow read: if isTeam();
+      allow create: if isTeam() && request.resource.size < 2 * 1024 * 1024 * 1024;
+      allow delete: if isTeam();
+    }
+  }
+}

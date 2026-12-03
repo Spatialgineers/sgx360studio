@@ -1,0 +1,39 @@
+rules_version = '2';
+
+// SGX Studio: solo el equipo (cuenta Google verificada @spatialgineers.com, o un correo en /team) lee y escribe.
+// Los clientes nunca tocan Firestore: VisGen recibe lo que necesita por la función `share`.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function inDomain() { return signedIn() && request.auth.token.email.matches('.*@spatialgineers[.]com$'); }
+    function isTeam() {
+      return inDomain() || (signedIn() && exists(/databases/$(database)/documents/team/$(request.auth.token.email)));
+    }
+
+    match /team/{email} {
+      allow read: if isTeam();
+      allow write: if inDomain();
+    }
+    match /projects/{id} {
+      allow read, write: if isTeam();
+    }
+    match /assets/{id} {
+      allow read, update: if isTeam();
+      allow create, delete: if false;       // las crea y borra el servidor junto con el video en Bunny
+    }
+    match /shares/{id} {
+      allow read: if isTeam();
+      allow write: if false;                // publishShare / setShareActive
+    }
+    match /apps/{module}/{rest=**} {        // lo que cada módulo guarda con claude.use('db')
+      allow read, write: if isTeam();
+    }
+    match /blobs/{id} {
+      allow read, write: if isTeam();
+    }
+    match /ai_usage/{id} {
+      allow read: if isTeam();
+      allow write: if false;
+    }
+  }
+}

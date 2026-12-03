@@ -1,4 +1,4 @@
 {
-  "firestore": { "database": "(default)", "location": "nam5", "rules": "firestore.rules", "indexes": "firestore.indexes.json" },
+  "firestore": { "database": "ai-studio-sgx360studio-c748a87e-99df-4305-ae82-7ab43e94b5f0", "location": "nam5", "rules": "firestore.rules", "indexes": "firestore.indexes.json" },
   "storage": { "rules": "storage.rules" }
 }

@@ -14,6 +14,7 @@ import { build } from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { missingFiles, report } from './check.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const DIST = path.join(ROOT, 'dist');
@@ -90,5 +91,6 @@ await build360();
 buildContent();
 buildFooh();
 let size = 0; for (const f of fs.readdirSync(DIST, { recursive: true, withFileTypes: true })) if (f.isFile()) size += fs.statSync(path.join(f.parentPath ?? f.path, f.name)).size;
+{ const miss = missingFiles(); if (miss.length) console.warn('\n⚠ ' + report(miss) + '\n'); }
 console.log(`dist/ listo · ${(size / 1e6).toFixed(1)} MB`);
 if (size > 20e6) { console.error('dist/ pasa de 20 MB: algo pesado se está copiando (los modelos van en packs/, no en dist/).'); process.exit(1); }

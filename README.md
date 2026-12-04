@@ -67,6 +67,10 @@ SGX_EMULATORS=1 CLAUDE_MOCK=1 npm start
 
 En ese modo el Studio usa el proyecto local `demo-sgx` y se entra desde la consola del navegador con `__sgxDevSignIn('nombre@spatialgineers.com', 'Nombre')`. No funciona en producción.
 
+## Publicar desde AI Studio
+
+Los pasos y lo que AI Studio no debe tocar están en [`AI_STUDIO.md`](AI_STUDIO.md). Después de jalar: `npm run check` dice si el repo llegó completo.
+
 ## Configurar
 
 Variables del servidor (Cloud Run → Variables & Secrets). La lista completa está en `.env.example`. Nunca en el repo ni en el chat.

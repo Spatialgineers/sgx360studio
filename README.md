@@ -9,26 +9,30 @@ Fundadores: Danelson Maldonado González y Ricardo A. Hernández Díaz.
 
 | Carpeta | Qué es |
 |---|---|
-| `app/` | El Studio del equipo: entrada con Google, proyectos, los tres estudios y Entregas |
-| `modules/sgx360/` | SGX360 Studio (código fuente) |
-| `modules/fooh/` | FOOH Lab |
-| `modules/content/` | Content Studio (código fuente) |
+| `app/` | El Studio del equipo: entrada con Google, proyectos, los tres formatos y Entregas. `app/sgx-tokens.css` tiene los colores, cortes y tipografías de todo el sistema |
+| `modules/sgx360/` | Formato Video 360 (código fuente) |
+| `modules/fooh/` | Formato FOOH |
+| `modules/content/` | Formato Escena 3D (código fuente) |
 | `visor/` | VisGen, el visor del cliente: `/ver/?s=ID` |
 | `packs/` | La biblioteca común: modelos 3D de marca (`sgx/`) y el modelo de profundidad de FOOH (`ml/depth/`). El servidor la entrega en `/packs`; no se copia a `dist/` |
-| `server.js`, `server/` | El servidor: Claude, Bunny, links del cliente |
+| `vendor/` | El motor común: three.js r170, Draco, los muxers y TF.js. El servidor lo entrega en `/vendor`; ningún formato baja su motor de un CDN |
+| `server.js`, `server/` | El servidor: Claude, Bunny, links del cliente. `server/manual/` tiene lo que Claude sabe de cada formato |
 | `scripts/build.mjs` | Arma `dist/` (unos 9 MB; falla si pasa de 20 MB) |
 | `firestore.rules`, `storage.rules` | Quién lee y escribe |
 
 ## Cómo se conecta todo
 
 ```
-Equipo ─▶ /            Studio: 360 · FOOH · Content ──exporta──▶ Entregas ──TUS firmado──▶ Bunny Stream (HLS)
+Equipo ─▶ /            Proyecto: 360 · FOOH · Escena 3D ─exporta─▶ Entregas ──TUS firmado──▶ Bunny Stream (HLS)
                               │ Claude: /api/claude                 │ "Publicar para cliente"
 Cliente ─▶ /ver/?s=ID  VisGen ◀── /api/share ◀── link (Firestore) ◀─┘
 ```
 
 - Tiene la misma forma que la app del Summit (`summitxr`): un servidor Express que Google AI Studio publica en Cloud Run.
-- Los tres estudios hablan con el Studio por `window.claude.use(...)` (`app/runtime.js`): datos en Firestore, archivos en Storage, Claude por el servidor, y cada video exportado ofrece "Subir a Bunny".
+- **Un proyecto es dueño de todo.** Se abre un proyecto y dentro están sus piezas. Cada formato guarda en `projects/{id}/work/{formato}` y sus archivos en Storage; lo que es del equipo y no de un proyecto (kits de cliente, presets) queda en `apps/{formato}`.
+- **Biblioteca del proyecto** (`projects/{id}/library`): lo que un formato exporta, o un archivo añadido a mano, se lleva a otro formato con un botón. Un video exportado ofrece subirse a Bunny como entrega del proyecto abierto.
+- Los tres formatos hablan con el Studio por `window.claude.use(...)` (`app/runtime.js`): datos en Firestore, archivos en Storage y Claude por el servidor, que le suma el manual del formato y el nombre del proyecto y del cliente.
+- Un solo motor (`vendor/`), una sola biblioteca 3D (`packs/`) y un solo diseño (`app/sgx-tokens.css`) para los tres.
 - Las llaves de Claude y de Bunny viven solo en el servidor. El navegador sube a Bunny con una firma de 24 horas.
 - El servidor no tiene permisos propios en Firestore: lee y escribe con la sesión de la persona, así que mandan las reglas.
 - El cliente no entra a Firestore: el visor pide `/api/share`.
@@ -54,6 +58,14 @@ Pruebas:
 ```bash
 npm test
 ```
+
+Para probar guardar, abrir y las reglas sin tocar los datos reales, con los emuladores de Firebase (Auth 9099, Firestore 8080, Storage 9199) corriendo:
+
+```bash
+SGX_EMULATORS=1 CLAUDE_MOCK=1 npm start
+```
+
+En ese modo el Studio usa el proyecto local `demo-sgx` y se entra desde la consola del navegador con `__sgxDevSignIn('nombre@spatialgineers.com', 'Nombre')`. No funciona en producción.
 
 ## Configurar
 

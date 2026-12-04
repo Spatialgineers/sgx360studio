@@ -436,7 +436,18 @@ async function addUserProp(file) {
   propTpl.set(key, Promise.resolve(normalizeProp(gltf.scene, 0)));
   const label = file.name.replace(/\.glb$/i, '').slice(0, 28);
   userProps.set(key, { label });
+  // El GLB se guarda en el proyecto para que el prop vuelva al abrirlo en otro equipo.
+  if (CLOUD.files) CLOUD.files.upload(file, { type: 'model/gltf-binary' }).then((up) => { userProps.get(key).id = up.id; dirty(); }).catch(() => toast(`El prop ${label} no se pudo guardar en el proyecto: vuelve a subirlo la próxima vez.`));
   return addProp(key, label);
+}
+/** Props subidos que ya viven en el proyecto: se bajan cuando la escena los pide. */
+function restoreUserProps(list) {
+  for (const u of Array.isArray(list) ? list : []) {
+    if (!u || typeof u.key !== 'string' || !u.key.startsWith('user:') || !/^[\w-]{6,80}$/.test(u.id || '') || userProps.has(u.key)) continue;
+    userProps.set(u.key, { label: String(u.label || 'Prop').slice(0, 28), id: u.id });
+    let pr = null;
+    propTpl.set(u.key, { then: (ok, no) => (pr ||= fetch('/_blob/' + u.id).then((r) => { if (!r.ok) throw new Error(u.label); return r.arrayBuffer(); }).then((b) => gltfLoader.parseAsync(b, '')).then((g) => normalizeProp(g.scene, 0))).then(ok, no) });
+  }
 }
 function updateProps(t) {
   for (const o of propGroup.children) {

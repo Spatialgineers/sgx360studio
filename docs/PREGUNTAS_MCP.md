@@ -72,7 +72,7 @@ Leyenda: **[bloquea]** sin esto no se puede publicar o probar de verdad · **[de
 ## 5. Los estudios
 
 21. **[decide]** Hoy los tres estudios comparten sesión, proyectos, Claude y entregas, pero cada uno guarda su trabajo por separado. ¿Qué tiene que pasar de uno a otro? Ej.: un objeto del Content Studio que entra a una toma de FOOH, o un video de FOOH que entra al 360.
-    - R:
+    - R (4 dic 2026, hecho en el código): ya no guardan por separado. El proyecto es dueño del trabajo de los tres formatos y tiene una biblioteca: lo que un formato exporta (video, imagen, modelo .glb, audio) se lleva a otro con un botón. Falta decidir si algo debe pasar solo, sin botón.
 22. **[decide]** El 360 hace el render final en la PC de producción con el Render Node. Desde la app en la nube no se llega a esa PC. ¿El render sigue saliendo de SGX360 Desktop y el Studio web queda para armar, revisar y entregar?
     - R:
 23. **[dato]** ¿De dónde sale la versión vigente del FOOH Lab? Aquí se copió la página del artifact. ¿Hay código fuente en otro lado?
@@ -80,7 +80,7 @@ Leyenda: **[bloquea]** sin esto no se puede publicar o probar de verdad · **[de
 24. **[decide]** ¿Los repos viejos (`sgx360studioapp`, `sgxcontentstudio`, `sgx360visgen`) se archivan? El de VisGen quedó hoy con una versión que ya no hace falta.
     - R:
 25. **[decide]** El 360 usa Space Grotesk por dentro (también es gratis de Google). ¿Se cambia a Chakra Petch y Exo 2 como el resto?
-    - R:
+    - R (4 dic 2026, hecho): sí. La interfaz del 360 y de FOOH usa Orbitron, Chakra Petch, Exo 2 y Share Tech Mono, desde un solo archivo (`app/sgx-tokens.css`). Los textos que el 360 pinta dentro del video conservan sus fuentes de estilo.
 
 ## 6. MCP
 

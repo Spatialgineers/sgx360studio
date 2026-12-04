@@ -41,7 +41,12 @@ test('Claude: manual del 360 en caché, imágenes en el último turno del usuari
   assert.deepEqual(r.messages.map((m) => m.role), ['user', 'assistant', 'user']);
   assert.equal(r.messages[0].content.length, 2);
   assert.equal(r.messages[2].content[0].type, 'image');
-  const f = buildRequest({ module: 'fooh', messages: [{ role: 'user', content: 'x' }] }, 'M');
-  assert.ok(!f.system.some((s) => s.cache_control), 'FOOH no tiene manual');
+  for (const module of ['fooh', 'content']) {
+    const f = buildRequest({ module, project: { name: 'Lajas\n2026', client: 'Municipio' }, messages: [{ role: 'user', content: 'x' }] }, 'M');
+    assert.ok(f.system.some((s) => s.cache_control && s.text.length > 1000), `${module} lleva su manual con caché`);
+    assert.ok(f.system.some((s) => s.text.includes('«Lajas 2026»') && s.text.includes('«Municipio»')), 'el proyecto abierto va como dato, en una línea');
+  }
+  const n = buildRequest({ module: 'otro', messages: [{ role: 'user', content: 'x' }] }, 'M');
+  assert.ok(!n.system.some((s) => s.cache_control), 'un módulo sin manual no lleva caché');
   assert.throws(() => buildRequest({ messages: [] }, 'M'));
 });

@@ -70,7 +70,8 @@ function snapshot() {
   return {
     format: S.format, lite: S.lite, env: { ...S.env }, look: S.char.look, clones: S.char.clones, formation: S.char.formation, ref: S.char.ref,
     recipe: S.recipe, seq: S.seq, bpm: S.bpm, punch: S.punch, loop: S.loop, text: { ...S.text }, exp: { ...S.exp },
-    props: S.props.filter((p) => !p.key.startsWith('user:')),
+    props: S.props.filter((p) => !p.key.startsWith('user:') || userProps.get(p.key)?.id),     // los subidos entran cuando ya están en el proyecto
+    userProps: [...userProps].filter(([k, u]) => u.id && S.props.some((p) => p.key === k)).map(([key, u]) => ({ key, label: u.label, id: u.id })),
     char: S.char.src || null,                      // de dónde salió el personaje: una muestra o un GLB guardado en el proyecto
   };
 }
@@ -93,7 +94,8 @@ function applySnapshot(d, { keepExport = false } = {}) {
   if (d.text) Object.assign(S.text, d.text);
   if (d.exp && !keepExport) Object.assign(S.exp, d.exp);
   if (d.char && (d.char.sample || d.char.id)) S.char.src = d.char;
-  if (Array.isArray(d.props)) S.props = d.props.filter((p) => PROP_LIB.some((l) => l.key === p.key));
+  restoreUserProps(d.userProps);
+  if (Array.isArray(d.props)) S.props = d.props.filter((p) => PROP_LIB.some((l) => l.key === p.key) || userProps.has(p.key));
 }
 /** Vuelve a montar la escena completa a partir del estado. */
 function rebuildAll() {
@@ -351,6 +353,7 @@ function tabScene() {
 function tabShots() {
   const B = 60 / S.bpm;
   return [
+    aiPanel(),
     grp('Receta', true,
       hint('Una receta es una secuencia de tomas lista para grabar. Elige una y ajústala abajo.'),
       fSeg('Receta', Object.entries(RECIPES).map(([id, r]) => [id, r.label]), () => S.recipe, (v) => { setRecipe(v); renderTab(); }, 'sr')),
@@ -430,6 +433,77 @@ function tabExport() {
   ];
 }
 
+/* ---------- Claude dirige la escena ----------
+   Claude no toca la escena: devuelve un plan con valores de estas listas y la página lo aplica con las mismas
+   funciones de los controles. El manual de producción vive en el servidor (server/manual/content.md). */
+const AI = { ask: null, busy: false, text: '', said: '' };
+const AI_FORMATIONS = ['arco', 'fila', 'circulo'];
+async function aiInit() {
+  try { AI.ask = window.claude?.use ? await window.claude.use('sample') : null; } catch { AI.ask = null; }
+  if (AI.ask && tab === 'shots') renderTab();
+}
+function aiPrompt(req) {
+  const opt = (o) => Object.entries(o).map(([k, v]) => `${k} (${v.label})`).join(', ');
+  const now = { format: S.format, env: S.env.id, light: S.env.rig, accent: S.env.accent, look: S.char.look, clones: S.char.clones, formation: S.char.formation, recipe: S.recipe, bpm: S.bpm,
+    text: { kicker: S.text.kicker, title: S.text.title, lowerK: S.text.lowerK, lower: S.text.lower, end1: S.text.end1, end2: S.text.end2, end3: S.text.end3, cta: S.text.cta }, props: S.props.map((p) => p.key) };
+  return `You direct SGX Content Studio: one 3D character on a virtual set, recorded as a short vertical or horizontal video. The page applies the JSON you return. Return ONE JSON object.
+
+SHAPE: {"say": "1-2 short sentences in the user's language (usually Spanish) about what you set up", "set": { …only the fields you change… }}
+FIELDS of "set":
+- "format": ${Object.keys(FORMATS).join(' | ')}
+- "env": ${opt(ENVS)}
+- "light": ${opt(RIGS)}
+- "accent": "#hex" accent colour of the set and titles
+- "look": ${LOOKS.map(([k, l]) => `${k} (${l})`).join(', ')}
+- "clones": 0-8 copies of the character, "formation": ${AI_FORMATIONS.join(' | ')}
+- "recipe": ${opt(RECIPES)} — the sequence of camera shots
+- "bpm": 40-220 rhythm of the cuts
+- "text": {"kicker","title","lowerK","lower","end1","end2","end3","cta"} — on-screen copy; title max 18 characters, the others max 48
+- "props_add": [ids] from: ${PROP_LIB.map((x) => `${x.key} (${x.label})`).join(', ')} — at most 4, only when they help the idea
+- "props_clear": true to remove the props already on the set
+
+CURRENT STATE: ${JSON.stringify(now)}
+You cannot import files, change the character model or export. If the request needs that, say so in "say" and set what you can.
+
+REQUEST: ${req}`;
+}
+async function aiApply(plan) {
+  const d = plan?.set && typeof plan.set === 'object' ? plan.set : {};
+  const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : null);
+  if (FORMATS[d.format]) S.format = d.format;
+  if (ENVS[d.env]) S.env.id = d.env;
+  if (RIGS[d.light]) S.env.rig = d.light;
+  if (/^#[0-9a-f]{6}$/i.test(d.accent || '')) S.env.accent = d.accent.toUpperCase();
+  if (LOOKS.some((l) => l[0] === d.look)) S.char.look = d.look;
+  if (AI_FORMATIONS.includes(d.formation)) S.char.formation = d.formation;
+  if (Number.isFinite(d.clones)) S.char.clones = clamp(d.clones | 0, 0, 8);
+  if (Number.isFinite(d.bpm)) S.bpm = clamp(d.bpm, 40, 220);
+  if (d.text && typeof d.text === 'object') for (const k of ['kicker', 'title', 'lowerK', 'lower', 'end1', 'end2', 'end3', 'cta']) { const v = str(d.text[k], k === 'title' ? 18 : 48); if (v != null) S.text[k] = v; }
+  if (d.props_clear === true) S.props = [];
+  if (RECIPES[d.recipe]) setRecipe(d.recipe);
+  rebuildAll();
+  for (const key of (Array.isArray(d.props_add) ? d.props_add : []).slice(0, 4)) { const lib = PROP_LIB.find((x) => x.key === key); if (lib) await addProp(lib.key, lib.label); }
+  dirty();
+}
+async function aiSend() {
+  const req = AI.text.trim();
+  if (!req || AI.busy || !AI.ask) return;
+  AI.busy = true; AI.said = ''; renderTab();
+  try { const plan = await AI.ask.json(aiPrompt(req), { maxTokens: 1200 }); await aiApply(plan); AI.said = typeof plan?.say === 'string' ? plan.say.slice(0, 400) : 'Listo.'; AI.text = ''; }
+  catch (e) { AI.said = e?.code === 'not_granted' ? 'Inicia sesión en el Studio para usar a Claude.' : `Claude no pudo armarlo${e?.message ? ': ' + String(e.message).slice(0, 160) : '.'} Tu escena quedó como estaba.`; }
+  AI.busy = false; renderTab();
+}
+function aiPanel() {
+  if (!AI.ask) return null;
+  const id = nid('claude-pedido');
+  return grp('Claude dirige', true,
+    hint('Cuéntale la pieza y Claude elige entorno, luz, tomas y textos. Después ajustas lo que quieras abajo.'),
+    h('div', { class: 'fld' }, h('label', { class: 'lbl', for: id }, 'Qué quieres grabar'),
+      h('textarea', { id, class: 'inp', rows: 3, maxlength: 600, style: 'padding:var(--space-sm);min-height:84px;resize:vertical', placeholder: 'Ej.: presentación del personaje para Reels, look neón, con los pilares SGX detrás', oninput: (e) => { AI.text = e.target.value; } }, AI.text)),
+    h('div', { class: 'row' }, btn(AI.busy ? 'Armando…' : 'Armar con Claude', aiSend, { disabled: AI.busy })),
+    AI.said ? h('p', { class: 'hint', role: 'status' }, AI.said) : null);
+}
+
 const TAB_BUILD = { char: tabChar, scene: tabScene, shots: tabShots, text: tabText, export: tabExport };
 function renderTabs() {
   const work = $('work'), folded = work.classList.contains('is-collapsed');
@@ -493,6 +567,7 @@ window.__sgxIntake = (files) => takeFile([...files][0]);   // SGX Studio: recibe
 /* ---------- Arranque ---------- */
 async function init() {
   await cloudInit();
+  aiInit();
   applySnapshot(store.latest());
   if (!S.seq.length) S.seq = JSON.parse(JSON.stringify(RECIPES[S.recipe].segs));
   layoutFrame();

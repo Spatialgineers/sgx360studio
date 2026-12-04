@@ -22,5 +22,27 @@
       "enabled": false
     },
     "singleProjectMode": true
+  },
+  "hosting": {
+    "site": "sgx-studio-packs",
+    "public": "packs",
+    "ignore": [
+      "**/.*"
+    ],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          {
+            "key": "Access-Control-Allow-Origin",
+            "value": "*"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=604800"
+          }
+        ]
+      }
+    ]
   }
 }

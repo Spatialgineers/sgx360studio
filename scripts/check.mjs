@@ -16,12 +16,15 @@ export function missingFiles() {
     'server.js', 'server/firebase.js', 'server/bunny.js', 'server/claude.js', 'server/manual/sgx360.md', 'server/manual/fooh.md', 'server/manual/content.md',
     'firebase-applet-config.json', 'firestore.rules', 'AI_STUDIO.md', 'packs/sgx/Main_SGX_Icon.glb', 'packs/ml/depth/depth.json'];
   const miss = need.filter((p) => !has(p));
-  if (has('packs/ml/depth/depth.json')) {
-    // El modelo de profundidad de FOOH viene en partes; sin todas, «Calle en 3D y luz» no funciona.
-    const { parts, ext = 'txt' } = JSON.parse(fs.readFileSync(path.join(ROOT, 'packs/ml/depth/depth.json'), 'utf8'));
-    for (let i = 0; i < parts; i++) if (!has(`packs/ml/depth/depth.${i}.${ext}`)) miss.push(`packs/ml/depth/depth.${i}.${ext}`);
-  }
   return miss;
+}
+
+// El modelo de profundidad de FOOH viene en partes pesadas. Si esta copia no las trae, no es un error:
+// el servidor las baja de la copia en la nube (PACKS_CLOUD) la primera vez que alguien las pide.
+export function cloudParts() {
+  if (!has('packs/ml/depth/depth.json')) return [];
+  const { parts, ext = 'txt' } = JSON.parse(fs.readFileSync(path.join(ROOT, 'packs/ml/depth/depth.json'), 'utf8'));
+  return Array.from({ length: parts }, (_, i) => `packs/ml/depth/depth.${i}.${ext}`).filter((p) => !has(p));
 }
 
 export function report(miss) {
@@ -30,4 +33,8 @@ export function report(miss) {
     + 'No los recrees ni cambies el código para que funcione sin ellos: vuelve a jalar main de GitHub. Lee AI_STUDIO.md.';
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) { const m = missingFiles(); console.log(report(m)); process.exit(m.length ? 1 : 0); }
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const m = missingFiles(); console.log(report(m));
+  const c = cloudParts(); if (c.length) console.log(`${c.length} partes del modelo de profundidad no están en esta copia: el servidor las trae de la nube. No hay que hacer nada.`);
+  process.exit(m.length ? 1 : 0);
+}

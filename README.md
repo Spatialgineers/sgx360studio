@@ -14,7 +14,7 @@ Fundadores: Danelson Maldonado González y Ricardo A. Hernández Díaz.
 | `modules/fooh/` | Formato FOOH |
 | `modules/content/` | Formato Escena 3D (código fuente) |
 | `visor/` | VisGen, el visor del cliente: `/ver/?s=ID` |
-| `packs/` | La biblioteca común: modelos 3D de marca (`sgx/`) y el modelo de profundidad de FOOH (`ml/depth/`). El servidor la entrega en `/packs`; no se copia a `dist/` |
+| `packs/` | La biblioteca común: modelos 3D de marca (`sgx/`) y el modelo de profundidad de FOOH (`ml/depth/`). El servidor la entrega en `/packs`; no se copia a `dist/`. Hay una copia en Firebase Hosting (`firebase deploy --only hosting`): si a lo publicado le falta un archivo, el servidor lo trae de ahí (`PACKS_CLOUD`) |
 | `vendor/` | El motor común: three.js r170, Draco, los muxers y TF.js. El servidor lo entrega en `/vendor`; ningún formato baja su motor de un CDN |
 | `server.js`, `server/` | El servidor: Claude, Bunny, links del cliente. `server/manual/` tiene lo que Claude sabe de cada formato |
 | `scripts/build.mjs` | Arma `dist/` (unos 9 MB; falla si pasa de 20 MB) |

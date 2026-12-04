@@ -22,6 +22,8 @@ AI Studio solo lo publica en Cloud Run.
 - **`packs/` y `vendor/`.** Son archivos grandes a propósito (modelos 3D, el modelo de profundidad en 11 partes
   binarias `packs/ml/depth/depth.0.bin` … `depth.10.bin`, y three.js). No se borran, no se mueven, no se comprimen y no se
   copian a `dist/`. El servidor los entrega directo en `/packs` y `/vendor`.
+  Si al jalar no llegan las partes del modelo de profundidad, **no es un error y no hay que arreglar nada**: el servidor
+  las trae solo de la copia en la nube (variable `PACKS_CLOUD`, ya tiene su valor por defecto).
 - **`AI_STUDIO.md` y `scripts/check.mjs`.** No se borran ni se reescriben.
 - **`metadata.json`.** `majorCapabilities` va vacío. Esta app **no usa Gemini**: su IA es Claude, llamado desde
   `server.js`. No añadas la API de Gemini, ni `@google/genai`, ni `GEMINI_API_KEY`.

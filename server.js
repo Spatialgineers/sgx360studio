@@ -9,6 +9,7 @@
 import express from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
+import os from 'node:os';
 import { randomBytes } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
@@ -171,7 +172,36 @@ app.get('/_blob/:id', async (req, res) => {
 // ------------------------------------------------------------------------------------------ la app
 if (!fs.existsSync(path.join(DIST, 'index.html'))) console.warn('[sgx] falta dist/: corre "npm run build"');
 // Los modelos (3D de marca y el de profundidad) se entregan directo desde packs/: no se copian a dist/.
-app.use('/packs', express.static(path.join(path.dirname(DIST), 'packs'), { fallthrough: false, maxAge: '1d' }));
+// Si a esta copia le falta un archivo de packs/ (AI Studio no publica los más pesados), se trae una vez de la copia en la
+// nube (PACKS_CLOUD, la misma carpeta packs/ publicada en Firebase Hosting) y se guarda en el disco temporal.
+const PACKS_DIR = path.join(ROOT, 'packs');
+const PACKS_CLOUD = env('PACKS_CLOUD', 'https://sgx-studio-packs.web.app').replace(/\/+$/, '');
+const PACKS_TMP = path.join(os.tmpdir(), 'sgx-packs');
+const packsBusy = new Map();
+function packFromCloud(rel) {
+  const file = path.join(PACKS_TMP, rel);
+  if (fs.existsSync(file)) return Promise.resolve(file);
+  if (!packsBusy.has(rel)) {
+    packsBusy.set(rel, (async () => {
+      const r = await fetch(`${PACKS_CLOUD}/${rel.split('/').map(encodeURIComponent).join('/')}`);
+      if (!r.ok) throw new Error('nube ' + r.status);
+      const buf = Buffer.from(await r.arrayBuffer());
+      await fs.promises.mkdir(path.dirname(file), { recursive: true });
+      await fs.promises.writeFile(file + '.part', buf);
+      await fs.promises.rename(file + '.part', file);
+      return file;
+    })().finally(() => packsBusy.delete(rel)));
+  }
+  return packsBusy.get(rel);
+}
+app.use('/packs', async (req, res, next) => {
+  if ((req.method !== 'GET' && req.method !== 'HEAD') || !PACKS_CLOUD || PACKS_CLOUD === 'off') return next();
+  let rel = '';
+  try { rel = path.posix.normalize(decodeURIComponent(req.path)).replace(/^\/+/, ''); } catch { return next(); }
+  if (!rel || rel.startsWith('..') || !/^[\w .\-/]+\.[a-z0-9]+$/i.test(rel) || fs.existsSync(path.join(PACKS_DIR, rel))) return next();
+  try { const file = await packFromCloud(rel); res.set('Cache-Control', 'public, max-age=86400'); res.sendFile(file); } catch { next(); }
+});
+app.use('/packs', express.static(PACKS_DIR, { fallthrough: false, maxAge: '1d' }));
 // El motor común (three.js, Draco, muxers) sale de vendor/: uno solo para los tres formatos, sin CDN.
 app.use('/vendor', express.static(path.join(path.dirname(DIST), 'vendor'), { fallthrough: false, maxAge: '1d' }));
 app.use(express.static(DIST, {

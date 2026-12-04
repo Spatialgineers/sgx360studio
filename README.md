@@ -87,6 +87,6 @@ Para saber si quedaron bien: `/api/claude/status` debe decir `live` y `/api/bunn
 - En Bunny: encoding premium para 1440p y 2160p, y CORS activo en el pull zone.
 - Equipo: cualquier correo `@spatialgineers.com` entra solo. Otros: `SGX_TEAM_EMAILS` o un documento en `team/{correo}`.
 
-**Peso:** AI Studio no publica apps de más de 250 MB. Hoy son unos 101 MB con dependencias. Nada pesado entra a `dist/` ni se guarda dos veces.
+**Peso:** AI Studio no publica apps de más de 250 MB. Hoy son unos 83 MB con dependencias. Nada pesado entra a `dist/` ni se guarda dos veces.
 
 Lo que falta por decidir está en `docs/PREGUNTAS_MCP.md`.

@@ -16,7 +16,7 @@ Leyenda: **[bloquea]** sin esto no se puede publicar o probar de verdad · **[de
 
 | Modelo | Peso | Quién lo usa | Dónde vive |
 |---|---|---|---|
-| Profundidad (Depth Anything V2 Small) | 66 MB | FOOH: "Calle en 3D y luz" | `packs/ml/depth` |
+| Profundidad (Depth Anything V2 Small) | 49 MB | FOOH: "Calle en 3D y luz" | `packs/ml/depth` |
 | Modelos 3D de marca (GLB) | 2 MB | 360 y FOOH | `packs/sgx` |
 | Modelos de muestra del Content Studio | 3 MB | Content | `modules/content/assets` |
 

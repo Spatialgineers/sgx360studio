@@ -1,29 +1,55 @@
-// Revisa que el repo esté completo después de jalarlo (AI Studio, una máquina nueva).
-//   npm run check   → sale con error si falta algo
-// El build también lo corre y avisa, sin detenerse.
+// Verifica que el repo esté completo (app/, modules/, visor/, vendor/, packs/ y servidor).
+// Se usa como módulo desde scripts/build.mjs y directamente con `npm run check`.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const has = (p) => fs.existsSync(path.join(ROOT, p));
+
+const REQUIRED = [
+  'app/index.html',
+  'app/sgx.css',
+  'app/sgx-tokens.css',
+  'app/runtime.js',
+  'app/js/shell.js',
+  'app/js/fb.js',
+  'app/js/caps.js',
+  'app/js/delivery.js',
+  'visor/index.html',
+  'modules/sgx360/editor.html',
+  'modules/sgx360/js/editor.js',
+  'modules/fooh/index.html',
+  'modules/content/src/index.tpl.html',
+  'vendor/three/three.module.js',
+  'vendor/mediabunny.mjs',
+  'vendor/draco/draco_decoder.wasm',
+  'vendor/mp4-muxer.mjs',
+  'vendor/webm-muxer.mjs',
+  'vendor/fflate.js',
+  'vendor/tf.min.js',
+  'packs/ml/depth/depth.json',
+  'packs/sgx/Main_SGX_Icon.glb',
+  'server.js',
+  'server/firebase.js',
+  'server/bunny.js',
+  'server/claude.js',
+  'firebase-applet-config.json',
+  'firestore.rules',
+];
 
 export function missingFiles() {
-  const need = ['vendor/three/three.module.js', 'vendor/three/jsm/loaders/GLTFLoader.js', 'vendor/draco/draco_decoder.wasm', 'vendor/mediabunny.mjs',
-    'vendor/mp4-muxer.mjs', 'vendor/webm-muxer.mjs', 'vendor/fflate.js', 'vendor/tf.min.js', 'app/sgx-tokens.css', 'firebase-applet-config.json',
-    'server/manual/sgx360.md', 'server/manual/fooh.md', 'server/manual/content.md', 'packs/sgx/Main_SGX_Icon.glb', 'packs/ml/depth/depth.json'];
-  const miss = need.filter((p) => !has(p));
-  if (has('packs/ml/depth/depth.json')) {
-    const { parts } = JSON.parse(fs.readFileSync(path.join(ROOT, 'packs/ml/depth/depth.json'), 'utf8'));
-    for (let i = 0; i < parts; i++) if (!has(`packs/ml/depth/depth.${i}.txt`)) miss.push(`packs/ml/depth/depth.${i}.txt`);
-  }
-  return miss;
+  return REQUIRED.filter((rel) => !fs.existsSync(path.join(ROOT, rel)));
 }
 
 export function report(miss) {
-  if (!miss.length) return 'Repo completo: no falta ningún archivo.';
-  return `FALTAN ${miss.length} ARCHIVOS que sí están en GitHub main:\n${miss.map((m) => '  - ' + m).join('\n')}\n`
-    + 'No los recrees ni cambies el código para que funcione sin ellos: vuelve a jalar main de GitHub. Lee AI_STUDIO.md.';
+  return `Faltan ${miss.length} archivo(s) requerido(s):\n  - ${miss.join('\n  - ')}`;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) { const m = missingFiles(); console.log(report(m)); process.exit(m.length ? 1 : 0); }
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const miss = missingFiles();
+  if (miss.length) {
+    console.error(report(miss));
+    process.exit(1);
+  }
+  console.log(`check OK · ${REQUIRED.length} archivos verificados`);
+}

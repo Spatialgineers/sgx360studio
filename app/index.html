@@ -37,11 +37,11 @@
       <div><b>SGX STUDIO</b><small class="sgx-brand-tag">Powered by Spatialgineers</small></div>
     </button>
     <nav class="tabs" role="tablist" aria-label="Secciones">
-      <button class="tab" role="tab" data-view="inicio" aria-selected="true">Inicio</button>
-      <button class="tab" role="tab" data-view="sgx360"><span class="n">01</span>360</button>
+      <button class="tab" role="tab" data-view="inicio" aria-selected="true">Proyectos</button>
+      <button class="tab" role="tab" data-view="sgx360"><span class="n">01</span>Video 360</button>
       <button class="tab" role="tab" data-view="fooh"><span class="n">02</span>FOOH</button>
-      <button class="tab" role="tab" data-view="content"><span class="n">03</span>Content</button>
-      <button class="tab" role="tab" data-view="entregas">Entregas</button>
+      <button class="tab" role="tab" data-view="content"><span class="n">03</span>Escena 3D</button>
+      <button class="tab" role="tab" data-view="entregas"><span class="n">04</span>Entregas</button>
     </nav>
     <div class="top__right">
       <span class="upind" id="upind" hidden><span class="sgx-led sgx-led--action"></span><span class="sgx-readout" id="upind-t"></span></span>
@@ -55,28 +55,8 @@
       <div class="wrap">
         <div class="hero">
           <span class="kicker" id="hello">SGX Studio</span>
-          <h1>Crea en cualquier formato</h1>
-          <p>Elige el estudio. Cuando exportes un video, el Studio te ofrece subirlo a Bunny y publicarlo para el cliente en VisGen.</p>
-        </div>
-        <div class="grid grid--3">
-          <section class="sgx-panel launch" style="--pillar:var(--SGX_Cyan)">
-            <span class="tag">01 · SGX.SHOWCASE</span>
-            <h2>SGX360 Studio</h2>
-            <ul><li>Video 360 para Quest y WebXR</li><li>Tours, pins, títulos y portales</li><li>Claude con el manual del 360</li></ul>
-            <span class="sgx-glow"><button class="sgx-btn" data-open="sgx360">Abrir 360</button></span>
-          </section>
-          <section class="sgx-panel launch" style="--pillar:var(--SGX_Orange)">
-            <span class="tag">02 · SGX.SPARK</span>
-            <h2>FOOH Lab</h2>
-            <ul><li>Objetos 3D en tu calle de verdad</li><li>Piso, sol, paredes y keyframes</li><li>Claude arma el shot</li></ul>
-            <span class="sgx-glow"><button class="sgx-btn" data-open="fooh">Abrir FOOH</button></span>
-          </section>
-          <section class="sgx-panel launch" style="--pillar:var(--SGX_Yellow)">
-            <span class="tag">03 · SGX.STAGE</span>
-            <h2>Content Studio</h2>
-            <ul><li>De un GLB a Reels, fotos y video</li><li>5 entornos, looks y emotes</li><li>Cámara al beat de la música</li></ul>
-            <span class="sgx-glow"><button class="sgx-btn" data-open="content">Abrir Content</button></span>
-          </section>
+          <h1>Un proyecto, todos los formatos</h1>
+          <p>Abre un proyecto y trabaja sus piezas: video 360, FOOH y escena 3D. Todo se guarda en el proyecto, lo que haces en un formato se puede usar en otro y lo que terminas se entrega al cliente desde aquí.</p>
         </div>
 
         <section class="sgx-panel">
@@ -86,6 +66,52 @@
           </div>
           <div class="grid" id="projects"><div class="empty">Cargando proyectos…</div></div>
         </section>
+
+        <div id="p-open" hidden style="display:grid;gap:16px">
+          <div class="hero">
+            <span class="kicker">Proyecto abierto</span>
+            <h1 id="p-name"></h1>
+            <p id="p-client"></p>
+          </div>
+          <div class="grid">
+            <section class="sgx-panel launch" style="--pillar:var(--SGX_Cyan)">
+              <span class="tag">01 · VIDEO 360</span>
+              <h2>Video 360</h2>
+              <ul><li>Para Quest y WebXR</li><li>Tours, pins, títulos y portales</li></ul>
+              <span class="sgx-readout" id="w-sgx360">Sin empezar</span>
+              <span class="sgx-glow"><button class="sgx-btn" data-open="sgx360">Abrir</button></span>
+            </section>
+            <section class="sgx-panel launch" style="--pillar:var(--SGX_Orange)">
+              <span class="tag">02 · FOOH</span>
+              <h2>FOOH</h2>
+              <ul><li>Objetos 3D en una calle real</li><li>Piso, sol, paredes y animación</li></ul>
+              <span class="sgx-readout" id="w-fooh">Sin empezar</span>
+              <span class="sgx-glow"><button class="sgx-btn" data-open="fooh">Abrir</button></span>
+            </section>
+            <section class="sgx-panel launch" style="--pillar:var(--SGX_Yellow)">
+              <span class="tag">03 · ESCENA 3D</span>
+              <h2>Escena 3D</h2>
+              <ul><li>De un GLB a Reels, fotos y video</li><li>Entornos, looks y cámara al beat</li></ul>
+              <span class="sgx-readout" id="w-content">Sin empezar</span>
+              <span class="sgx-glow"><button class="sgx-btn" data-open="content">Abrir</button></span>
+            </section>
+            <section class="sgx-panel launch" style="--pillar:var(--SGX_Blue)">
+              <span class="tag">04 · ENTREGAS</span>
+              <h2>Entregas</h2>
+              <ul><li>Sube el video final a Bunny</li><li>Publica el link del cliente</li></ul>
+              <span class="sgx-readout" id="w-entregas">Sin entregas</span>
+              <span class="sgx-glow"><button class="sgx-btn" data-open="entregas">Abrir</button></span>
+            </section>
+          </div>
+          <section class="sgx-panel">
+            <div class="row row--between">
+              <h2 class="sgx-panel__title"><span class="n">//</span> Biblioteca del proyecto</h2>
+              <label class="sgx-btn sgx-btn--sm">Añadir archivo<input type="file" id="lib-file" accept="video/*,image/*,audio/*,.glb" hidden></label>
+            </div>
+            <p class="sgx-panel__body">Lo que exportas en un formato queda aquí para usarlo en otro: un video de FOOH como capa del 360, un modelo 3D en una calle, una imagen en las pantallas de la escena.</p>
+            <div id="library" class="list"><div class="empty">Todavía no hay nada. Exporta desde un formato o añade un archivo.</div></div>
+          </section>
+        </div>
       </div>
     </section>
 
@@ -149,9 +175,8 @@
 </form></dialog>
 
 <dialog id="dlg-deliver"><form method="dialog" class="sgx-panel">
-  <h2>¿Lo subimos a Bunny?</h2>
+  <h2>Video exportado</h2>
   <p class="sgx-panel__body" id="d-info"></p>
-  <label class="sgx-field"><span>Proyecto</span><select class="sgx-input" name="project" required></select></label>
   <label class="sgx-field"><span>Título</span><input class="sgx-input" name="title" maxlength="200"></label>
   <div class="sgx-field"><span>Formato</span>
     <div class="sgx-seg" id="d-proj" role="group" aria-label="Formato">
@@ -160,7 +185,8 @@
       <button type="button" data-v="flat" aria-pressed="false">Plano</button>
     </div>
   </div>
-  <div class="row row--end"><button class="sgx-btn sgx-btn--ghost" value="cancel" formnovalidate>Ahora no</button><button class="sgx-btn sgx-btn--primary" value="ok">Subir a Bunny</button></div>
+  <label class="row" style="gap:10px"><input type="checkbox" class="chk" name="lib" checked><span>Guardarlo también en la biblioteca del proyecto, para usarlo en otro formato</span></label>
+  <div class="row row--end"><button class="sgx-btn sgx-btn--ghost" value="skip" formnovalidate>No subir a Bunny</button><button class="sgx-btn sgx-btn--primary" value="ok">Subir a Bunny</button></div>
 </form></dialog>
 
 <dialog id="dlg-share"><form method="dialog" class="sgx-panel">

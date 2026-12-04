@@ -7,9 +7,16 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
-export const fbConfig = JSON.parse(readFileSync(join(ROOT, 'firebase-applet-config.json'), 'utf8'));
+// Desarrollo: con SGX_EMULATORS=1 todo va a los emuladores locales de Firebase, con un proyecto de mentira
+// ("demo-sgx"). Así se prueba guardar, abrir y las reglas sin tocar los datos reales. En producción no se activa.
+export const EMU = process.env.SGX_EMULATORS === '1' && process.env.NODE_ENV !== 'production';
+const fileConfig = JSON.parse(readFileSync(join(ROOT, 'firebase-applet-config.json'), 'utf8'));
+export const fbConfig = EMU ? { ...fileConfig, projectId: 'demo-sgx', storageBucket: 'demo-sgx.appspot.com', apiKey: 'demo', emulators: true } : fileConfig;
+const FS_ORIGIN = EMU ? 'http://127.0.0.1:8080' : 'https://firestore.googleapis.com';
+const ID_ORIGIN = EMU ? 'http://127.0.0.1:9099/identitytoolkit.googleapis.com' : 'https://identitytoolkit.googleapis.com';
+export const STORAGE_ORIGIN = EMU ? 'http://127.0.0.1:9199' : 'https://firebasestorage.googleapis.com';
 const DB = fbConfig.firestoreDatabaseId || '(default)';
-const DOCS = `https://firestore.googleapis.com/v1/projects/${fbConfig.projectId}/databases/${encodeURIComponent(DB)}/documents`;
+const DOCS = `${FS_ORIGIN}/v1/projects/${fbConfig.projectId}/databases/${encodeURIComponent(DB)}/documents`;
 const TEAM_DOMAIN = (process.env.SGX_TEAM_DOMAIN || 'spatialgineers.com').toLowerCase();
 const TEAM_EMAILS = new Set((process.env.SGX_TEAM_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean));
 
@@ -72,7 +79,7 @@ export async function teamFromRequest(req) {
   if (!c || typeof c.exp !== 'number' || c.exp * 1000 <= Date.now() || c.aud !== fbConfig.projectId) return null;
   let user;
   try {
-    const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(process.env.FIREBASE_API_KEY || fbConfig.apiKey)}`, {
+    const r = await fetch(`${ID_ORIGIN}/v1/accounts:lookup?key=${encodeURIComponent(EMU ? 'demo' : process.env.FIREBASE_API_KEY || fbConfig.apiKey)}`, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: token }), signal: AbortSignal.timeout(5000),
     });
     if (!r.ok) return null;

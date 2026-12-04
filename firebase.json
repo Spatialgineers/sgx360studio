@@ -1,4 +1,26 @@
 {
-  "firestore": { "database": "ai-studio-sgx360studio-c748a87e-99df-4305-ae82-7ab43e94b5f0", "location": "nam5", "rules": "firestore.rules", "indexes": "firestore.indexes.json" },
-  "storage": { "rules": "storage.rules" }
+  "firestore": {
+    "database": "ai-studio-sgx360studio-c748a87e-99df-4305-ae82-7ab43e94b5f0",
+    "location": "nam5",
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "storage": {
+    "rules": "storage.rules"
+  },
+  "emulators": {
+    "auth": {
+      "port": 9099
+    },
+    "firestore": {
+      "port": 8080
+    },
+    "storage": {
+      "port": 9199
+    },
+    "ui": {
+      "enabled": false
+    },
+    "singleProjectMode": true
+  }
 }

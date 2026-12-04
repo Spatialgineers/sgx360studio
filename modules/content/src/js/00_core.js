@@ -132,7 +132,29 @@ function softwareGl() {
 // Sin GPU real, el modo ligero arranca activo: sin sombras, sin bloom y a menor resolución de vista.
 const SOFT = softwareGl();
 
+// SGX Studio: la escena vive en el proyecto abierto (Firestore + Storage). localStorage queda como copia local por proyecto.
+const HUBP = (window.__SGX_HUB__ && window.__SGX_HUB__.project) || null;
+const CLOUD = { doc: null, files: null, data: null, timer: 0, warned: false };
+async function cloudInit() {
+  try {
+    const c = window.claude; if (!HUBP || !c) return;
+    const [db, files] = await Promise.all([c.use('db'), c.use('assets')]); if (!db || !files) return;
+    CLOUD.doc = db.doc('data/scene'); CLOUD.files = files;
+    const snap = await CLOUD.doc.get(); if (snap.exists) CLOUD.data = snap.data();
+  } catch (e) { console.warn('proyecto', e); }
+}
 const store = {
-  get(k) { try { return JSON.parse(localStorage.getItem('sgx-cs:' + k) || 'null'); } catch { return null; } },
-  set(k, v) { try { localStorage.setItem('sgx-cs:' + k, JSON.stringify(v)); } catch { /* sin almacenamiento: la app sigue igual */ } },
+  key: (k) => 'sgx-cs:' + (HUBP && k === 'state' ? HUBP.id + ':' : '') + k,          // los presets son de la persona, no del proyecto
+  get(k) { try { return JSON.parse(localStorage.getItem(store.key(k)) || 'null'); } catch { return null; } },
+  set(k, v) {
+    if (k === 'state') v = { ...v, _at: Date.now() };
+    try { localStorage.setItem(store.key(k), JSON.stringify(v)); } catch { /* sin almacenamiento: la app sigue igual */ }
+    if (k !== 'state' || !CLOUD.doc) return;
+    clearTimeout(CLOUD.timer);
+    CLOUD.timer = setTimeout(() => CLOUD.doc.set({ v: 1, updatedAt: v._at, state: v }).then(() => { CLOUD.warned = false; }).catch((e) => {
+      console.warn('guardar en el proyecto', e); if (!CLOUD.warned) { CLOUD.warned = true; toast('No se pudo guardar en el proyecto. Tu escena sigue en este navegador.'); }
+    }), 2000);
+  },
+  /** La copia más nueva entre este navegador y el proyecto. */
+  latest() { const local = store.get('state'); const remote = CLOUD.data?.state; return remote && (!local || (CLOUD.data.updatedAt || 0) > (local._at || 0)) ? remote : local; },
 };

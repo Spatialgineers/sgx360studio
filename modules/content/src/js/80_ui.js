@@ -71,6 +71,7 @@ function snapshot() {
     format: S.format, lite: S.lite, env: { ...S.env }, look: S.char.look, clones: S.char.clones, formation: S.char.formation, ref: S.char.ref,
     recipe: S.recipe, seq: S.seq, bpm: S.bpm, punch: S.punch, loop: S.loop, text: { ...S.text }, exp: { ...S.exp },
     props: S.props.filter((p) => !p.key.startsWith('user:')),
+    char: S.char.src || null,                      // de dónde salió el personaje: una muestra o un GLB guardado en el proyecto
   };
 }
 function dirty() { clearTimeout(saveTimer); saveTimer = setTimeout(() => store.set('state', snapshot()), 400); }
@@ -91,6 +92,7 @@ function applySnapshot(d, { keepExport = false } = {}) {
   if (typeof d.loop === 'boolean') S.loop = d.loop;
   if (d.text) Object.assign(S.text, d.text);
   if (d.exp && !keepExport) Object.assign(S.exp, d.exp);
+  if (d.char && (d.char.sample || d.char.id)) S.char.src = d.char;
   if (Array.isArray(d.props)) S.props = d.props.filter((p) => PROP_LIB.some((l) => l.key === p.key));
 }
 /** Vuelve a montar la escena completa a partir del estado. */
@@ -174,6 +176,8 @@ async function onCharFile(file) {
   try {
     const prevName = charInfo.name;
     await loadCharacter(await file.arrayBuffer(), file.name.replace(/\.glb$/i, ''), file.size);
+    S.char.src = null;
+    if (CLOUD.files) CLOUD.files.upload(file, { type: 'model/gltf-binary' }).then((up) => { S.char.src = { id: up.id, name: charInfo.name }; dirty(); }).catch(() => toast('El personaje no se pudo guardar en el proyecto: vuelve a subirlo la próxima vez.'));
     if (!S.text.title || S.text.title.toUpperCase() === prevName.toUpperCase()) S.text.title = charInfo.name.toUpperCase().slice(0, 40);
     afterCharLoad();
   } catch (e) {
@@ -187,6 +191,7 @@ async function loadSample(id) {
     const prevName = charInfo.name;
     if (id === 'robot') await loadCharacterUrl(assetUrl('robot-demo.glb'), 'Robot demo');
     else { await loadCharacterUrl(assetUrl('highbot.glb'), 'Highbot', dressHighbot); setCharHeight(1.95); }
+    S.char.src = { sample: id === 'robot' ? 'robot' : 'highbot' }; dirty();
     if (!S.text.title || S.text.title.toUpperCase() === prevName.toUpperCase()) S.text.title = charInfo.name.toUpperCase();
     afterCharLoad();
   } catch { toast('No se pudo cargar el personaje de muestra.'); }
@@ -475,25 +480,28 @@ let dragDepth = 0;
 frameEl.addEventListener('dragenter', (e) => { e.preventDefault(); dragDepth++; $('drop').hidden = false; });
 frameEl.addEventListener('dragover', (e) => e.preventDefault());
 frameEl.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('drop').hidden = true; } });
-frameEl.addEventListener('drop', async (e) => {
-  e.preventDefault(); dragDepth = 0; $('drop').hidden = true;
-  const f = e.dataTransfer?.files?.[0];
+frameEl.addEventListener('drop', (e) => { e.preventDefault(); dragDepth = 0; $('drop').hidden = true; takeFile(e.dataTransfer?.files?.[0]); });
+async function takeFile(f) {
   if (!f) return;
   if (/\.glb$/i.test(f.name)) onCharFile(f);
   else if (/^(image|video)\//.test(f.type)) { try { await setScreenFile(f); } catch { toast('No se pudo leer ese archivo.'); } renderTab(); }
   else if (/^audio\//.test(f.type)) { try { await loadAudioFile(f); } catch { toast('No se pudo leer ese audio.'); } renderTab(); }
   else toast('Suelta un .glb para el personaje, una imagen o video para las pantallas, o un audio para la música.');
-});
+}
+window.__sgxIntake = (files) => takeFile([...files][0]);   // SGX Studio: recibe archivos de la biblioteca del proyecto
 
 /* ---------- Arranque ---------- */
 async function init() {
-  applySnapshot(store.get('state'));
+  await cloudInit();
+  applySnapshot(store.latest());
   if (!S.seq.length) S.seq = JSON.parse(JSON.stringify(RECIPES[S.recipe].segs));
   layoutFrame();
   setEnv(S.env.id, true);
   try {
-    await loadCharacterUrl(assetUrl('highbot.glb'), 'Highbot', dressHighbot);
-    setCharHeight(1.95);
+    const src = S.char.src;
+    if (src?.id) { try { await loadCharacterUrl('/_blob/' + src.id, src.name || 'Personaje'); } catch { S.char.src = null; } }
+    else if (src?.sample === 'robot') await loadCharacterUrl(assetUrl('robot-demo.glb'), 'Robot demo');
+    if (!S.char.src || S.char.src.sample === 'highbot') { await loadCharacterUrl(assetUrl('highbot.glb'), 'Highbot', dressHighbot); setCharHeight(1.95); }
   } catch {
     adoptModel(fallbackBot(), [], 'Robot SGX', 0);
     toast('No se pudo cargar el Highbot de muestra. Sube tu propio GLB para empezar.');

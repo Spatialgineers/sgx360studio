@@ -1,5 +1,5 @@
 // SGX Studio · runtime de los módulos.
-// Va como PRIMER script de cada módulo (lo inyecta tools/build.py). Le da al módulo la misma interfaz que tiene en
+// Va como PRIMER script de cada módulo (lo inyecta scripts/build.mjs). Le da al módulo la misma interfaz que tiene en
 // claude.ai, window.claude.use('db' | 'user' | 'assets' | 'sample' | 'downloads'), servida por el shell del Studio
 // (window.parent.SGX) sobre Firebase. El código del módulo no cambia.
 (function () {
@@ -12,5 +12,6 @@
     return;
   }
   window.claude = { use: function (cap) { return host.use(mod, cap, window); } };
-  window.__SGX_HUB__ = { module: mod, version: host.version };
+  var pr = null; try { pr = host.project ? host.project() : null; } catch (e) { pr = null; }
+  window.__SGX_HUB__ = { module: mod, version: host.version, project: pr };   // el proyecto abierto: {id, name, client}
 })();

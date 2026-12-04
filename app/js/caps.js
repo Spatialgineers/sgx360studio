@@ -16,26 +16,30 @@ function pack(body) {
 const unpack = (d) => (d && ENC in d ? JSON.parse(d[ENC]) : d);
 const snapDoc = (s) => ({ id: s.id, exists: s.exists(), data: () => (s.exists() ? unpack(s.data()) : undefined) });
 
-function makeDb(mod) {
-  const root = `apps/${mod}`;
+// El trabajo de cada formato vive dentro del proyecto activo: projects/{id}/work/{formato}/...
+// Lo que es del equipo y no de un proyecto (los kits de cliente) queda en apps/{formato}/...
+const GLOBAL = new Set(['kits', 'presets']);
+function makeDb(mod, hooks, pid) {
   const clean = (p) => String(p || '').replace(/^\/+|\/+$/g, '');
+  const rootOf = (p) => (GLOBAL.has(clean(p).split('/')[0]) ? `apps/${mod}` : `projects/${pid}/work/${mod}`);
+  const touched = (p) => { if (!GLOBAL.has(clean(p).split('/')[0])) hooks.touchWork?.(pid, mod); };
   const docApi = (path) => {
-    const r = doc(fs, `${root}/${clean(path)}`);
+    const r = doc(fs, `${rootOf(path)}/${clean(path)}`);
     return {
       id: r.id, path,
       async get() { return snapDoc(await getDoc(r)); },
-      async set(body) { await setDoc(r, pack(body)); },
-      async update(patch) { const cur = unpack((await getDoc(r)).data()) || {}; await setDoc(r, pack({ ...cur, ...patch })); },
+      async set(body) { await setDoc(r, pack(body)); touched(path); },
+      async update(patch) { const cur = unpack((await getDoc(r)).data()) || {}; await setDoc(r, pack({ ...cur, ...patch })); touched(path); },
       async delete() { await deleteDoc(r); },
     };
   };
   const colApi = (path) => {
-    const c = collection(fs, `${root}/${clean(path)}`);
+    const c = collection(fs, `${rootOf(path)}/${clean(path)}`);
     return {
       path,
       async get() { const s = await getDocs(c); const docs = s.docs.map(snapDoc); return { docs, empty: !docs.length, size: docs.length }; },
       doc: (id) => docApi(`${clean(path)}/${id}`),
-      async add(body) { const r = await addDoc(c, pack(body)); return docApi(`${clean(path)}/${r.id}`); },
+      async add(body) { const r = await addDoc(c, pack(body)); touched(path); return docApi(`${clean(path)}/${r.id}`); },
     };
   };
   return { collection: colApi, doc: docApi };
@@ -59,12 +63,12 @@ async function localBlob(data, type) {
   return new Blob([data], { type: type || data.type || 'application/octet-stream' });   // sin copiar los bytes
 }
 
-function makeAssets(mod) {
+function makeAssets(mod, hooks, pid) {
   return {
     async upload(data, opts) {
       const type = (typeof opts === 'string' ? opts : opts?.type) || data?.type || 'application/octet-stream';
       const id = rid(); const blob = await localBlob(data, type);
-      const task = uploadBytesResumable(ref(storage, `blobs/${id}`), blob, { contentType: type, customMetadata: { module: mod, by: auth.currentUser?.email || '' } });
+      const task = uploadBytesResumable(ref(storage, `blobs/${id}`), blob, { contentType: type, customMetadata: { module: mod, project: pid || '', by: auth.currentUser?.email || '' } });
       await new Promise((res, rej) => task.on('state_changed', null, rej, res));
       return { id, url: '/_blob/' + id, size: blob.size, type };
     },
@@ -92,7 +96,7 @@ function parseJson(text) {
   try { return JSON.parse(text.slice(start, end + 1)); } catch (e) { throw { code: 'invalid_json', message: 'Claude no devolvió JSON válido.' }; }
 }
 
-function makeSample(mod) {
+function makeSample(mod, hooks) {
   async function ask(turns, o = {}, json) {
     if (o.signal?.aborted) throw { code: 'cancelled' };
     const images = o.images?.length ? await Promise.all(o.images.slice(0, 8).map(toImage)) : [];
@@ -103,7 +107,7 @@ function makeSample(mod) {
       r = await fetch('/api/claude', {
         method: 'POST', signal: o.signal,
         headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
-        body: JSON.stringify({ module: mod, messages: asTurns(turns), images, system: o.system, maxTokens: o.maxTokens, json }),
+        body: JSON.stringify({ module: mod, project: hooks.projectInfo?.() || null, messages: asTurns(turns), images, system: o.system, maxTokens: o.maxTokens, json }),
       });
     } catch (e) { if (o.signal?.aborted || e?.name === 'AbortError') throw { code: 'cancelled' }; throw { code: 'network', message: 'Sin conexión con el servidor.' }; }
     const j = await r.json().catch(() => ({}));
@@ -128,7 +132,7 @@ function makeDownloads(mod, hooks) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a'); a.href = url; a.download = filename || 'sgx-export'; document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
-      if (/^video\//.test(blob.type || '') || /\.(mp4|mov|webm|m4v)$/i.test(filename || '')) hooks.offerDelivery?.(blob, filename, mod);
+      hooks.exported?.(blob, filename || 'sgx-export', mod);
       return { ok: true };
     },
   };
@@ -139,8 +143,10 @@ export function createCaps(hooks) {
   return async function use(mod, cap) {
     await hooks.ready;                                           // espera la sesión del equipo
     if (!auth.currentUser) return null;
-    const key = mod + ':' + cap; if (cache.has(key)) return cache.get(key);
+    const pid = hooks.projectId?.() || '';
+    if ((cap === 'db' || cap === 'assets') && !pid) return null;   // sin proyecto abierto no hay dónde guardar
+    const key = [mod, cap, pid].join(':'); if (cache.has(key)) return cache.get(key);
     const make = { db: makeDb, user: makeUser, assets: makeAssets, sample: makeSample, downloads: (m) => makeDownloads(m, hooks) }[cap];
-    const v = make ? make(mod) : null; cache.set(key, v); return v;
+    const v = make ? make(mod, hooks, pid) : null; cache.set(key, v); return v;
   };
 }

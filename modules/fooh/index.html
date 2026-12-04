@@ -1116,18 +1116,56 @@ function guessType(n = '') {
 const extOf = a => { const n = (a.name || '').toLowerCase(); const m = n.match(/\.([a-z0-9]{2,5})$/); if (m) return m[1]; return ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov', 'model/gltf-binary': 'glb' })[a.type] || 'bin'; };
 
 let idb = null;
-function idbOpen() { return new Promise(res => { try { const r = indexedDB.open('fooh-lab', 1); r.onupgradeneeded = () => { r.result.createObjectStore('kv'); r.result.createObjectStore('assets'); }; r.onsuccess = () => res(idb = r.result); r.onerror = () => res(null); } catch (e) { res(null); } }); }
+const HUBP = (window.__SGX_HUB__ && window.__SGX_HUB__.project) || null;   // SGX Studio: el proyecto abierto (cada proyecto tiene su copia local)
+function idbOpen() { return new Promise(res => { try { const r = indexedDB.open('fooh-lab' + (HUBP ? '-' + HUBP.id : ''), 1); r.onupgradeneeded = () => { r.result.createObjectStore('kv'); r.result.createObjectStore('assets'); }; r.onsuccess = () => res(idb = r.result); r.onerror = () => res(null); } catch (e) { res(null); } }); }
 function idbTx(store, mode, fn) { return new Promise(res => { try { if (!idb) return res(null); const tx = idb.transaction(store, mode); const st = tx.objectStore(store); const r = fn(st); tx.oncomplete = () => res(r && r.result); tx.onerror = () => res(null); } catch (e) { res(null); } }); }
 function idbPutAsset(id, a) { idbTx('assets', 'readwrite', st => st.put({ blob: a.blob, name: a.name, type: a.type }, id)); }
 let saveTimer = 0;
-function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(() => idbTx('kv', 'readwrite', st => st.put(JSON.stringify(S), 'state')), 600); }
+function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(() => { const raw = JSON.stringify(S); idbTx('kv', 'readwrite', st => { st.put(raw, 'state'); st.put(Date.now(), 'savedAt'); }); cloudQueue(raw); }, 600); }
+/* SGX Studio: el trabajo de FOOH vive en el proyecto (Firestore + Storage), así lo abre cualquiera del equipo en cualquier equipo.
+   IndexedDB queda como copia local rápida. Gana la copia más nueva. */
+const CLOUD = { doc: null, files: null, map: {}, timer: 0, busy: false, next: null, warned: false };
+async function cloudInit() {
+  try {
+    const c = window.claude; if (!HUBP || !c) return;
+    const [db, files] = await Promise.all([c.use('db'), c.use('assets')]); if (!db || !files) return;
+    CLOUD.doc = db.doc('data/shot'); CLOUD.files = files;
+  } catch (e) { console.warn('proyecto', e); }
+}
+function cloudQueue(raw) { if (!CLOUD.doc) return; CLOUD.next = raw; clearTimeout(CLOUD.timer); CLOUD.timer = setTimeout(cloudFlush, 2500); }
+async function cloudFlush() {
+  if (CLOUD.busy || CLOUD.next == null) return; const raw = CLOUD.next; CLOUD.next = null; CLOUD.busy = true;
+  try {
+    const st = JSON.parse(raw), map = {};
+    for (const id of usedAssetIds(st)) {
+      const a = assets.get(id);
+      if (a && !CLOUD.map[id]) { const up = await CLOUD.files.upload(a.blob, { type: a.type }); CLOUD.map[id] = { id: up.id, name: a.name, type: a.type }; }
+      if (CLOUD.map[id]) map[id] = CLOUD.map[id];
+    }
+    const body = { v: 1, updatedAt: Date.now(), name: st.name || '', assets: map };
+    if (raw.length > 600000) body.stateAsset = (await CLOUD.files.upload(new Blob([raw], { type: 'application/json' }), { type: 'application/json' })).id; else body.state = raw;
+    await CLOUD.doc.set(body); CLOUD.warned = false;
+    idbTx('kv', 'readwrite', s2 => s2.put(body.updatedAt, 'savedAt'));
+  } catch (e) { console.warn('guardar en el proyecto', e); if (!CLOUD.warned) { CLOUD.warned = true; toast('No se pudo guardar en el proyecto. Tu trabajo sigue en este navegador.', 'bad'); } }
+  CLOUD.busy = false; if (CLOUD.next != null) cloudQueue(CLOUD.next);
+}
+const idbGet = (store, key) => new Promise(res => { try { if (!idb) return res(null); const r = idb.transaction(store).objectStore(store).get(key); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); } });
 async function idbLoad() {
-  const raw = await new Promise(res => { try { if (!idb) return res(null); const r = idb.transaction('kv').objectStore('kv').get('state'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); } });
+  let raw = await idbGet('kv', 'state'); const localAt = +(await idbGet('kv', 'savedAt')) || 0;
+  let remote = null; if (CLOUD.doc) { try { const s = await CLOUD.doc.get(); if (s.exists) remote = s.data(); } catch (e) { console.warn('leer del proyecto', e); } }
+  if (remote) {
+    CLOUD.map = remote.assets || {};
+    if (!raw || (remote.updatedAt || 0) > localAt) {
+      try { raw = remote.state || (remote.stateAsset ? await (await fetch('/_blob/' + remote.stateAsset)).text() : null) || raw; } catch (e) { console.warn('leer del proyecto', e); }
+    }
+  }
   if (!raw) return null;
   const st = JSON.parse(raw);
-  const ids = usedAssetIds(st);
-  for (const id of ids) {
-    const rec = await new Promise(res => { try { const r = idb.transaction('assets').objectStore('assets').get(id); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); } });
+  for (const id of usedAssetIds(st)) {
+    let rec = await idbGet('assets', id);
+    if (!rec && CLOUD.map[id]) {                                         // no está en este navegador: se baja del proyecto
+      try { const r = await fetch('/_blob/' + CLOUD.map[id].id); if (r.ok) { const m = CLOUD.map[id]; rec = { blob: new Blob([await r.blob()], { type: m.type }), name: m.name, type: m.type }; idbTx('assets', 'readwrite', s2 => s2.put(rec, id)); } } catch (e) { console.warn('archivo del proyecto', e); }
+    }
     if (rec) assets.set(id, { blob: rec.blob, name: rec.name, type: rec.type, url: URL.createObjectURL(rec.blob) });
   }
   return st;
@@ -1137,7 +1175,7 @@ function usedAssetIds(st) {
   for (const o of [...st.objects, ...(st.shots || []).flatMap(x => x.data?.objects || [])]) for (const k of ['assetId', 'labelId']) if (o.params?.[k]) ids.add(o.params[k]);
   return ids;
 }
-async function idbClear() { await idbTx('kv', 'readwrite', st => st.clear()); await idbTx('assets', 'readwrite', st => st.clear()); }
+async function idbClear() { CLOUD.map = {}; await idbTx('kv', 'readwrite', st => st.clear()); await idbTx('assets', 'readwrite', st => st.clear()); }
 
 /* ------------------------------------------------------------------ undo */
 function commit() { undoStack.push(lastSnap); if (undoStack.length > 80) undoStack.shift(); redoStack = []; lastSnap = JSON.stringify(S); scheduleSave(); updateUndoUI(); }
@@ -5473,7 +5511,7 @@ async function boot() {
   try {
     kitsLoad();
     $('#app').hidden = false; document.body.dataset.mode = appMode; pro = appMode === 'studio'; buildRail(); layout(); initClaude();
-    await idbOpen();
+    await idbOpen(); await cloudInit();
     const saved = await idbLoad().catch(() => null);
     if (saved && saved.plate && assets.has(saved.plate.assetId)) {
       setBoot('Recuperando tu proyecto…'); await fontsReady();
@@ -5490,6 +5528,15 @@ async function boot() {
   } catch (e) { console.error(e); setBoot('Algo falló al arrancar: ' + e.message); }
 }
 // test hooks
+// SGX Studio: recibe archivos de la biblioteca del proyecto. Si ya hay un lugar, una imagen o un video entra como pantalla
+// dentro de la escena (no reemplaza la calle); sin lugar, es el lugar. Los .glb entran como objetos.
+window.__sgxIntake = async (files) => {
+  for (const f of [...files]) {
+    const media = f.type.startsWith('image/') || f.type.startsWith('video/');
+    if (media && S.plate) { const o = await addObject('screen', { params: { assetId: addAsset(f, f.name), alpha: f.type === 'image/png', glow: 1 }, name: f.name.replace(/\.[^.]+$/, '') }); if (o) toast(f.name + ' entró como pantalla · arrástrala para moverla', 'ok'); }
+    else await intakeFiles([f]);
+  }
+};
 window.__fooh = { get S() { return S; }, refresh: (lay) => { refreshPanel(); layout(); if (lay && S.ventana.cView === 'street') { cornerStreetCam(); orbit.enabled = true; } dirty = true; }, exportKiosk: () => exportKiosk(), exportPackage: () => exportPackage(), exportCornerPNG: () => exportCornerPNG(), solveFrom, solveMatch, buildSceneGLB, blenderInfo, exportPackageData: async () => { const files = {}; files['scene.glb'] = await buildSceneGLB(); return files; }, setT, play, pause, setTab, setView, runRecipe, autoLight, kitSave, useKit, kitAddLogo, activeKit, exportReview, startAR, captureAR, stopAR, get KITS() { return KITS; }, sfxEvents, renderAudio, encodeVideo, outSize, exportAllFormats, drawTitles, addObject, applyPlan, setMoments, goStep, sceneContext, claudePrompt, showHome, closeHome, setPro, setMode, setQ, setPlateFile, intakeFiles, get B64MODE() { return B64MODE; }, importAnalysis, applyPlan, groundAtNorm, claudeSun, dbgPix: () => { const P = plateSample(64); return [P.w, P.h, pix(P, .5, .5), pix(P, .5, .9), pix(P, .9, .1)]; }, get placeEnv() { return placeEnv; }, estimateSunShadows, plateDataURL: () => plateSnapshotCanvas(2048).toDataURL('image/png'), analyzePlace, estimateSun, get DEPTH() { return DEPTH; }, syncDepthMesh, get MATTE() { return MATTE; }, trackCamera, trackRel, askVariants, switchShot, saveCurrentAsShot, exportAllShots, buildIsolated, get clMode() { return clMode; }, set clMode(v) { clMode = v; clModeBar(); }, get appMode() { return appMode; }, startSunPick, sunPickTap, pickAt, evPlate, get gestKind() { return gest?.kind; }, runQuick, frameFrac, objCrop, frameFit, shadowToSun, get selId() { return selId; }, select, openClaude, get sampleOn() { return !!sampleFn; }, matchCam, renderComposite, get T() { return T; }, zipProject: async () => { const files = {}; const assetMeta = {}; for (const id of usedAssetIds(S)) { const a = assets.get(id); const fn = `assets/${id}.${extOf(a)}`; files[fn] = new Uint8Array(await a.blob.arrayBuffer()); assetMeta[id] = { file: fn, name: a.name, type: a.type }; } files['scene.glb'] = await buildSceneGLB(); const pl = await platePngForBlender(); files[pl.name] = pl.data; files['project.json'] = strToU8(JSON.stringify({ format: 'fooh-lab', version: 1, state: S, assets: assetMeta, blender: blenderInfo(pl.name) })); return zipSync(files); } };
 boot();
 </script>

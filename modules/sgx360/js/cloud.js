@@ -1,5 +1,5 @@
-// Projects in the cloud: each person's projects live in their private subtree of the artifact's database
-// (data/users/<id>/<projectId>); analyses, images, 3D models and small videos (<= 19 MB) are stored as artifact assets.
+// Ediciones en la nube: en SGX Studio viven dentro del proyecto abierto (projects/<id>/work/sgx360/edits/<p_*>) y las ve
+// todo el equipo; analyses, images, 3D models and small videos (<= 19 MB) are stored as artifact assets.
 // Videos larger than that stay on the person's device and are re-linked by file name when the project is opened.
 export const VIDEO_CLOUD_MAX = 19.5 * 1024 * 1024;
 
@@ -9,7 +9,7 @@ export async function initCloud() {
   if (!db || !user) return null;
   let uid = null; try { uid = await user.id(); } catch (e) { uid = null; }
   if (!uid) return null;
-  const col = db.collection('data/users/' + uid); const kcol = db.collection('kits');     // client kits are shared with the team
+  const col = db.collection('edits'); const kcol = db.collection('kits');     // SGX Studio: las ediciones viven en el proyecto abierto; los kits son de todo el equipo
   return {
     kits: {
       async list() { const s = await kcol.get(); return s.docs.filter((d) => d.exists).map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.name).localeCompare(String(b.name))); },

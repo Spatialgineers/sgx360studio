@@ -14,7 +14,7 @@ import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import * as bunny from './server/bunny.js';
 import { buildRequest, callClaude } from './server/claude.js';
-import { fbConfig, teamFromRequest, getDoc, setDoc, patchDoc, deleteDoc } from './server/firebase.js';
+import { fbConfig, STORAGE_ORIGIN, teamFromRequest, getDoc, setDoc, patchDoc, deleteDoc } from './server/firebase.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(ROOT, 'dist');
@@ -159,7 +159,7 @@ app.get('/_blob/:id', async (req, res) => {
   const bid = String(req.params.id || '').replace(/[^A-Za-z0-9_-]/g, '');
   if (!bid || !fbConfig.storageBucket) return res.status(404).send('no encontrado');
   try {
-    const r = await fetch(`https://firebasestorage.googleapis.com/v0/b/${fbConfig.storageBucket}/o/${encodeURIComponent('blobs/' + bid)}?alt=media`, { headers: req.headers.range ? { range: req.headers.range } : {} });
+    const r = await fetch(`${STORAGE_ORIGIN}/v0/b/${fbConfig.storageBucket}/o/${encodeURIComponent('blobs/' + bid)}?alt=media`, { headers: req.headers.range ? { range: req.headers.range } : {} });
     if (!r.ok && r.status !== 206) return res.status(r.status === 404 || r.status === 403 ? 404 : 502).send('no encontrado');
     res.status(r.status);
     for (const h of ['content-type', 'content-length', 'content-range', 'accept-ranges']) if (r.headers.get(h)) res.set(h, r.headers.get(h));

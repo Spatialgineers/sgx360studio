@@ -1,6 +1,7 @@
-// SGX Studio · shell: sesión del equipo, pestañas, módulos en iframes, proyectos, entregas a Bunny y links de VisGen.
+// SGX Studio · shell: sesión del equipo, el proyecto abierto, sus piezas (360, FOOH, escena 3D), su biblioteca,
+// las entregas a Bunny y los links de VisGen.
 import {
-  auth, fs, signIn, signOut, onAuthStateChanged, collection, doc, getDoc, addDoc, updateDoc, query, where, orderBy, onSnapshot,
+  auth, fs, storage, signIn, signOut, onAuthStateChanged, collection, doc, getDoc, addDoc, setDoc, updateDoc, deleteDoc, query, where, orderBy, onSnapshot, ref, deleteObject,
 } from './fb.js';
 import { createCaps } from './caps.js';
 import { uploadToBunny, onUploads, uploads, refreshAsset, deleteAsset, publishShare, setShareActive } from './delivery.js';
@@ -17,7 +18,12 @@ const h = (tag, attrs = {}, ...kids) => {
   return e;
 };
 const TEAM_DOMAIN = 'spatialgineers.com';
-const MODULES = { sgx360: { src: '/modules/sgx360/index.html', name: 'SGX360 Studio' }, fooh: { src: '/modules/fooh/index.html', name: 'FOOH Lab' }, content: { src: '/modules/content/index.html', name: 'Content Studio' } };
+// Los tres formatos de un proyecto. `takes` dice qué archivos de la biblioteca puede recibir cada uno.
+const MODULES = {
+  sgx360: { src: '/modules/sgx360/index.html', name: 'Video 360', takes: /^(video|image|audio|model)\// },
+  fooh: { src: '/modules/fooh/index.html', name: 'FOOH', takes: /^(video|image|model)\// },
+  content: { src: '/modules/content/index.html', name: 'Escena 3D', takes: /^(video|image|audio|model)\// },
+};
 const FORMAT = { 360: '360', '360tb': '360 3D', '360sbs': '360 3D', flat: 'Plano' };
 const fmtBytes = (n) => (n >= 1e9 ? (n / 1e9).toFixed(2) + ' GB' : (n / 1e6).toFixed(1) + ' MB');
 const fmtDur = (s) => { s = Math.round(s || 0); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -30,12 +36,13 @@ export function toast(msg, bad) {
 const errMsg = (e) => String(e?.message || e || 'Error').replace(/^FirebaseError: /, '');
 
 // ------------------------------------------------------------------------------------------ estado
-const S = { user: null, projects: [], projectId: null, assets: [], shares: [], selected: new Set(), view: 'inicio', unsub: [] };
+const S = { user: null, projects: [], projectId: null, assets: [], shares: [], library: [], work: {}, selected: new Set(), view: 'inicio', unsub: [] };
 let readyResolve; const ready = new Promise((r) => { readyResolve = r; });
 
 // Lo que los módulos ven como window.parent.SGX (ver runtime.js)
-const use = createCaps({ ready, offerDelivery });
-window.SGX = { version: '1.0.0', use: (mod, cap) => use(mod, cap) };
+const project = () => { const p = S.projects.find((x) => x.id === S.projectId); return p ? { id: p.id, name: p.name, client: p.client || '' } : null; };
+const use = createCaps({ ready, exported, touchWork, projectId: () => S.projectId, projectInfo: () => { const p = project(); return p ? { name: p.name, client: p.client } : null; } });
+window.SGX = { version: '2.0.0', use: (mod, cap) => use(mod, cap), project };
 
 // ------------------------------------------------------------------------------------------ sesión
 async function isTeam(user) {
@@ -62,13 +69,14 @@ onAuthStateChanged(auth, async (user) => {
   $('#hello').textContent = `Hola, ${(user.displayName || '').split(' ')[0] || 'equipo'}`;
   readyResolve();
   watchProjects();
-  const m = new URLSearchParams(location.search).get('m');
-  show(MODULES[m] ? m : (location.hash.slice(1) || 'inicio'));
+  const m = new URLSearchParams(location.search).get('m'); const v = MODULES[m] ? m : (location.hash.slice(1) || 'inicio');
+  if (MODULES[v]) { S.want = v; show('inicio'); } else show(v);          // una pieza se abre cuando ya se sabe cuál es el proyecto
 });
 
 // ------------------------------------------------------------------------------------------ pestañas y módulos
 function show(view) {
   if (!['inicio', 'entregas', ...Object.keys(MODULES)].includes(view)) view = 'inicio';
+  if (MODULES[view] && !S.projectId) { toast('Abre o crea un proyecto primero: el trabajo se guarda en el proyecto.'); view = 'inicio'; }
   S.view = view;
   for (const t of $$('.tab')) t.setAttribute('aria-selected', String(t.dataset.view === view));
   for (const v of $$('.view')) v.hidden = v.id !== 'v-' + view;
@@ -76,7 +84,7 @@ function show(view) {
   history.replaceState(null, '', view === 'inicio' ? location.pathname : '#' + view);
 }
 function mountModule(id) {
-  const box = $('#v-' + id); if (box.querySelector('iframe')) return;   // se quedan vivos al cambiar de pestaña
+  const box = $('#v-' + id); if (box.querySelector('iframe')) return;   // se quedan vivos al cambiar de pestaña; se cierran al cambiar de proyecto
   const load = h('div', { class: 'loading' }, h('div', { class: 'sgx-bar', style: 'width:200px' }, h('i', { style: 'width:35%;animation:scan 1.4s ease-in-out infinite' })), `Abriendo ${MODULES[id].name}…`);
   const fr = h('iframe', { src: MODULES[id].src, title: MODULES[id].name, allow: 'xr-spatial-tracking; fullscreen; camera; microphone; clipboard-write; autoplay; gyroscope; accelerometer' });
   fr.addEventListener('load', () => load.remove());
@@ -96,13 +104,14 @@ function watchProjects() {
       setProject(S.projects.find((p) => p.id === saved)?.id || S.projects[0]?.id || null);
     }
     renderProjects();
+    if (S.want) { const v = S.want; S.want = null; if (S.projectId) show(v); }
   }, (e) => toast('No se pudieron leer los proyectos: ' + errMsg(e), true));
 }
 function renderProjects() {
   const box = $('#projects'); box.replaceChildren();
   if (!S.projects.length) box.append(h('div', { class: 'empty' }, 'Crea el primer proyecto para empezar a entregar.'));
   for (const p of S.projects) {
-    box.append(h('button', { class: 'sgx-panel pcard', 'aria-current': String(p.id === S.projectId), onclick: () => { setProject(p.id); show('entregas'); } },
+    box.append(h('button', { class: 'sgx-panel pcard', 'aria-current': String(p.id === S.projectId), onclick: () => { setProject(p.id); $('#p-open').scrollIntoView({ behavior: 'smooth', block: 'start' }); } },
       h('h3', {}, p.name),
       h('span', { class: 'muted' }, p.client || 'Sin cliente'),
       h('div', { class: 'row' }, h('span', { class: 'sgx-readout' }, h('span', { class: 'sgx-readout__k' }, 'Act.'), fmtDate(p.updatedAt)))));
@@ -113,17 +122,25 @@ function renderProjects() {
 $('#proj-pick').onchange = (e) => setProject(e.target.value || null);
 function setProject(id) {
   if (S.projectId === id && S.unsub.length) return;
-  S.projectId = id; S.selected.clear(); try { if (id) localStorage.setItem('sgx.project', id); } catch { /* */ }
+  if (S.projectId && S.projectId !== id && $$('.view--module iframe').length && !confirm('Cambiar de proyecto cierra las piezas abiertas. Lo que no se haya guardado en ellas se pierde. ¿Cambiar?')) { $('#proj-pick').value = S.projectId; return; }
+  if (S.projectId !== id) for (const b of $$('.view--module')) b.replaceChildren();   // cada pieza se abre de nuevo con el trabajo del otro proyecto
+  S.projectId = id; S.selected.clear(); S.library = []; S.work = {}; try { if (id) localStorage.setItem('sgx.project', id); } catch { /* */ }
   S.unsub.forEach((u) => u()); S.unsub = [];
   $('#proj-pick').value = id || '';
   const p = S.projects.find((x) => x.id === id);
   $('#e-title').textContent = p ? p.name : 'Elige un proyecto';
   $('#e-sub').textContent = p ? `${p.client || 'Sin cliente'} · sube el video final, espera a que Bunny lo codifique y publícalo para el cliente.` : 'Crea o elige un proyecto en Inicio.';
   $('#e-body').hidden = !p;
-  renderProjects();
-  if (!p) return;
+  $('#p-open').hidden = !p; $('#p-name').textContent = p ? p.name : ''; $('#p-client').textContent = p ? (p.client || 'Sin cliente') : '';
+  renderProjects(); renderWork(); renderLibrary();
+  if (!p) { if (MODULES[S.view]) show('inicio'); return; }
+  if (MODULES[S.view]) mountModule(S.view);
+  S.unsub.push(onSnapshot(collection(fs, 'projects', id, 'work'), (s) => { S.work = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); renderWork(); }, () => {}));
+  S.unsub.push(onSnapshot(query(collection(fs, 'projects', id, 'library'), orderBy('createdAt', 'desc')), (s) => {
+    S.library = s.docs.map((d) => ({ id: d.id, ...d.data() })); renderLibrary();
+  }, (e) => toast('Biblioteca: ' + errMsg(e), true)));
   S.unsub.push(onSnapshot(query(collection(fs, 'assets'), where('projectId', '==', id), orderBy('createdAt', 'desc')), (s) => {
-    S.assets = s.docs.map((d) => ({ id: d.id, ...d.data() })); renderAssets();
+    S.assets = s.docs.map((d) => ({ id: d.id, ...d.data() })); renderAssets(); renderWork();
   }, (e) => toast('Entregas: ' + errMsg(e), true)));
   S.unsub.push(onSnapshot(query(collection(fs, 'shares'), where('projectId', '==', id), orderBy('createdAt', 'desc')), (s) => {
     S.shares = s.docs.map((d) => ({ id: d.id, ...d.data() })); renderShares();
@@ -139,6 +156,78 @@ $('#dlg-proj').addEventListener('close', async () => {
   } catch (e) { toast('No se pudo crear: ' + errMsg(e), true); }
 });
 const touchProject = (id) => updateDoc(doc(fs, 'projects', id), { updatedAt: Date.now() }).catch(() => {});
+
+// ------------------------------------------------------------------------------------------ piezas del proyecto
+// Cada formato guarda dentro del proyecto (ver caps.js). Aquí solo se anota cuándo se tocó cada uno, para verlo en Proyectos.
+const touchT = {};
+function touchWork(pid, mod) {
+  const k = pid + ':' + mod; if (touchT[k]) return;
+  touchT[k] = setTimeout(() => {
+    delete touchT[k];
+    setDoc(doc(fs, 'projects', pid, 'work', mod), { updatedAt: Date.now(), by: S.user?.displayName || S.user?.email || '' }, { merge: true }).catch(() => {});
+    touchProject(pid);
+  }, 4000);
+}
+function renderWork() {
+  for (const id of Object.keys(MODULES)) {
+    const w = S.work[id]; const e = $('#w-' + id); if (!e) continue;
+    e.textContent = w?.updatedAt ? `Guardado ${fmtDate(w.updatedAt)}${w.by ? ' · ' + String(w.by).split(' ')[0] : ''}` : 'Sin empezar';
+  }
+  const n = S.assets.length; $('#w-entregas').textContent = n ? `${n} entrega${n > 1 ? 's' : ''}` : 'Sin entregas';
+}
+
+// ------------------------------------------------------------------------------------------ biblioteca del proyecto
+// Archivos que pasan de un formato a otro: lo que se exporta (o se añade a mano) queda en Storage y cualquier pieza lo recibe.
+const LIB_MAX = 500 * 1024 * 1024;
+const kindOf = (name, type) => (/\.glb$/i.test(name || '') ? 'model/gltf-binary' : type || 'application/octet-stream');
+async function addToLibrary(blob, filename, module) {
+  const pid = S.projectId; if (!pid) return;
+  if (blob.size > LIB_MAX) { toast(`«${filename}» pesa más de 500 MB: no se guarda en la biblioteca.`, true); return; }
+  const type = kindOf(filename, blob.type);
+  toast(`Guardando «${filename}» en la biblioteca del proyecto…`);
+  try {
+    const up = await (await use(module in MODULES ? module : 'studio', 'assets')).upload(blob, { type });
+    await addDoc(collection(fs, 'projects', pid, 'library'), { name: filename, type, size: blob.size, blobId: up.id, module, by: S.user.displayName || S.user.email, createdAt: Date.now() });
+    touchProject(pid); toast(`«${filename}» quedó en la biblioteca del proyecto.`);
+  } catch (e) { toast('No se pudo guardar en la biblioteca: ' + errMsg(e), true); }
+}
+$('#lib-file').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) addToLibrary(f, f.name, 'studio'); };
+function renderLibrary() {
+  const box = $('#library'); box.replaceChildren();
+  if (!S.library.length) box.append(h('div', { class: 'empty' }, 'Todavía no hay nada. Exporta desde un formato o añade un archivo.'));
+  for (const it of S.library) {
+    const what = it.type.startsWith('video/') ? 'VIDEO' : it.type.startsWith('image/') ? 'IMAGEN' : it.type.startsWith('audio/') ? 'AUDIO' : it.type.startsWith('model/') ? 'MODELO 3D' : 'ARCHIVO';
+    box.append(h('div', { class: 'share' },
+      h('div', { style: 'display:grid;gap:4px;min-width:0' }, h('b', { title: it.name }, it.name),
+        h('div', { class: 'row' }, h('span', { class: 'fmt' }, what), h('span', { class: 'sgx-readout' }, fmtBytes(it.size || 0)),
+          h('span', { class: 'sgx-readout' }, `${MODULES[it.module]?.name || 'Añadido a mano'} · ${fmtDate(it.createdAt)}`))),
+      h('div', { class: 'acts', style: 'display:flex;gap:6px;flex-wrap:wrap' },
+        Object.entries(MODULES).filter(([, m]) => m.takes.test(it.type)).map(([id, m]) => h('button', { class: 'sgx-btn sgx-btn--sm', onclick: () => useIn(it, id) }, 'Usar en ' + m.name)),
+        h('a', { class: 'sgx-btn sgx-btn--ghost sgx-btn--sm', href: '/_blob/' + it.blobId, download: it.name }, 'Bajar'),
+        h('button', { class: 'sgx-btn sgx-btn--ghost sgx-btn--sm', 'aria-label': `Borrar ${it.name} de la biblioteca`, onclick: () => removeFromLibrary(it) }, 'Borrar'))));
+  }
+}
+async function removeFromLibrary(it) {
+  if (!confirm(`¿Borrar «${it.name}» de la biblioteca? Las piezas que ya lo usan conservan su copia.`)) return;
+  try { await deleteDoc(doc(fs, 'projects', S.projectId, 'library', it.id)); toast('Borrado de la biblioteca.'); } catch (e) { toast('No se pudo borrar: ' + errMsg(e), true); }
+}
+// Abre la pieza y le entrega el archivo como si la persona lo hubiera soltado ahí (cada formato expone window.__sgxIntake).
+async function useIn(it, mod) {
+  show(mod); if (S.view !== mod) return;
+  toast(`Llevando «${it.name}» a ${MODULES[mod].name}…`);
+  try {
+    const r = await fetch('/_blob/' + it.blobId); if (!r.ok) throw new Error('no se pudo leer el archivo');
+    const blob = await r.blob();
+    const win = await new Promise((res, rej) => {
+      const t0 = Date.now(); const tick = () => {
+        const w = $('#v-' + mod + ' iframe')?.contentWindow;
+        if (w && typeof w.__sgxIntake === 'function') return res(w);
+        if (Date.now() - t0 > 90000) return rej(new Error('la pieza tardó demasiado en abrir')); setTimeout(tick, 300);
+      }; tick();
+    });
+    await win.__sgxIntake([new win.File([blob], it.name, { type: it.type })]);     // un File del propio iframe
+  } catch (e) { toast(`No se pudo llevar a ${MODULES[mod].name}: ${errMsg(e)}`, true); }
+}
 
 // ------------------------------------------------------------------------------------------ entregas
 function seg(box, value) { for (const b of $$('button', box)) b.setAttribute('aria-pressed', String(b.dataset.v === value)); }
@@ -265,21 +354,29 @@ async function copy(text, ok) { try { await navigator.clipboard.writeText(text);
 
 // ------------------------------------------------------------------------------------------ exportaciones de los módulos
 let pending = null;
+// Todo lo que un formato exporta pasa por aquí: los videos preguntan si van a Bunny; imágenes y modelos van a la biblioteca.
+function exported(blob, filename, module) {
+  if (!S.projectId) return;
+  const type = kindOf(filename, blob.type);
+  if (/^video\//.test(type) || /\.(mp4|mov|webm|m4v)$/i.test(filename || '')) return offerDelivery(blob, filename, module);
+  if (/^(image|model|audio)\//.test(type)) addToLibrary(blob, filename, module);
+}
 function offerDelivery(blob, filename, module) {
-  if (!S.projects.length) { toast('Video guardado. Crea un proyecto en Inicio para subirlo a Bunny.'); return; }
+  const p = project(); if (!p) return;
   pending = { blob, filename, module };
   const d = $('#dlg-deliver'); const f = d.querySelector('form'); f.reset();
-  const sel = f.project; sel.replaceChildren(...S.projects.map((p) => h('option', { value: p.id, selected: p.id === S.projectId }, p.name)));
   f.title.value = String(filename || 'Entrega').replace(/\.[^.]+$/, '');
   seg($('#d-proj'), guessFormat(filename, module));
-  $('#d-info').textContent = `Exportaste ${filename} (${fmtBytes(blob.size)}) desde ${MODULES[module]?.name || module}. Ya se guardó en tu computadora.`;
+  $('#d-info').textContent = `${filename} (${fmtBytes(blob.size)}) salió de ${MODULES[module]?.name || module} y ya se guardó en tu computadora. ¿Lo subimos a Bunny como entrega de «${p.name}»?`;
   d.showModal();
 }
 $('#dlg-deliver').addEventListener('close', () => {
-  const d = $('#dlg-deliver'); const p = pending; pending = null; if (d.returnValue !== 'ok' || !p) return;
+  const d = $('#dlg-deliver'); const p = pending; pending = null; if (!p || !['ok', 'skip'].includes(d.returnValue) || !S.projectId) return;
   const f = new FormData(d.querySelector('form'));
+  if (f.get('lib')) addToLibrary(p.blob, p.filename || 'video.mp4', p.module);
+  if (d.returnValue !== 'ok') return;
   const file = new File([p.blob], p.filename || 'entrega.mp4', { type: p.blob.type || 'video/mp4' });
-  startUpload(file, String(f.get('project')), String(f.get('title') || p.filename), segVal($('#d-proj')), p.module);
+  startUpload(file, S.projectId, String(f.get('title') || p.filename), segVal($('#d-proj')), p.module);
 });
 
 window.addEventListener('beforeunload', (e) => { if ([...uploads.values()].some((u) => u.state === 'subiendo')) { e.preventDefault(); e.returnValue = ''; } });

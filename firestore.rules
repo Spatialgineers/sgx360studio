@@ -17,6 +17,9 @@ service cloud.firestore {
     }
     match /projects/{id} {
       allow read, write: if isTeam();
+      match /{rest=**} {                    // el trabajo de cada formato (work/) y la biblioteca del proyecto (library/)
+        allow read, write: if isTeam();
+      }
     }
     match /assets/{id} {
       allow read, write: if isTeam();       // el servidor las crea y borra junto con el video en Bunny
@@ -25,7 +28,7 @@ service cloud.firestore {
       allow get: if isTeam() || resource.data.active == true;   // un link activo se abre con su id; nadie los puede listar
       allow list, write: if isTeam();
     }
-    match /apps/{module}/{rest=**} {        // lo que cada módulo guarda con claude.use('db')
+    match /apps/{module}/{rest=**} {        // lo que es del equipo y no de un proyecto: kits de cliente
       allow read, write: if isTeam();
     }
   }

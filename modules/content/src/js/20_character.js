@@ -1,7 +1,7 @@
 /* =====================================================================
    Personaje: carga de GLB, animaciones, looks, emotes, clones y revisión
    ===================================================================== */
-const draco = new DRACOLoader().setDecoderPath('./draco/');
+const draco = new DRACOLoader().setDecoderPath('/vendor/draco/');
 const gltfLoader = new GLTFLoader().setDRACOLoader(draco).setMeshoptDecoder(MeshoptDecoder);
 
 const ORIG = new WeakMap(); // malla -> material original

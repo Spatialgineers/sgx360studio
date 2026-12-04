@@ -7,6 +7,8 @@
 // - modules/fooh/     → dist/modules/fooh/
 // Los modelos (packs/) NO se copian a dist/: el servidor los entrega directo desde packs/ en /packs. AI Studio no
 // publica apps de más de 250 MB, y copiarlos era lo que la hacía pesar tanto.
+// El motor (vendor/: three.js, Draco, los muxers) tampoco se copia: el servidor lo entrega en /vendor y el 360 lo
+// lleva empaquetado. Ningún formato baja su motor de un CDN.
 // A cada estudio se le pone /runtime.js como primer script: le da window.claude.use(...) servido por este servidor.
 import { build } from 'esbuild';
 import fs from 'node:fs';
@@ -16,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const DIST = path.join(ROOT, 'dist');
 const MOD = path.join(DIST, 'modules');
+const VENDOR = path.join(ROOT, 'vendor');     // un solo three.js y sus ayudantes para los tres formatos
 const read = (p) => fs.readFileSync(p, 'utf8');
 const b64 = (p) => fs.readFileSync(p).toString('base64');
 const cp = (a, b, filter) => fs.cpSync(a, b, { recursive: true, filter });
@@ -27,7 +30,7 @@ async function build360() {
   const out = path.join(MOD, 'sgx360');
   const r = await build({
     entryPoints: [path.join(W, 'js', 'editor.js')], bundle: true, minify: true, format: 'iife', target: 'es2020', write: false, legalComments: 'none',
-    alias: { three: path.join(W, 'vendor', 'three.module.js'), 'three/addons': path.join(W, 'vendor', 'jsm'), mediabunny: path.join(W, 'vendor', 'mediabunny.mjs') },
+    alias: { three: path.join(VENDOR, 'three', 'three.module.js'), 'three/addons': path.join(VENDOR, 'three', 'jsm'), mediabunny: path.join(VENDOR, 'mediabunny.mjs') },
   });
   const js = r.outputFiles[0].text.replace(/<\/script/g, '<\\/script');
   const html = read(path.join(W, 'editor.html'));
@@ -67,7 +70,7 @@ function buildContent() {
   if (fs.existsSync(map)) js = js.replace('/*__ASSETS__*/{}', read(map).trim());
   const html = read(path.join(C, 'src', 'index.tpl.html')).replace('/*__CSS__*/', () => css).replace('/*__JS__*/', () => js);
   write(path.join(out, 'index.html'), withRuntime(html, 'content'));
-  for (const d of ['assets', 'draco']) if (fs.existsSync(path.join(C, d))) cp(path.join(C, d), path.join(out, d));
+  cp(path.join(C, 'assets'), path.join(out, 'assets'));
 }
 
 function buildFooh() {

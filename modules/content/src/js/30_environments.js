@@ -352,16 +352,16 @@ function setEnv(id = S.env.id, respawn = false) {
 
 /* ---------- Props ---------- */
 const PROP_LIB = [
-  { key: 'sgx-icon', label: 'Ícono SGX', file: 'sgx-icon.glb', size: 1.1, y: 0.9, spin: 0.5 },
+  { key: 'sgx-icon', label: 'Ícono SGX', file: '/packs/sgx/Main_SGX_Icon.glb', size: 1.1, y: 0.9, spin: 0.5 },
   { key: 'bola', label: 'High Vibes Ball', file: 'bola.glb', size: 0.48 },
   { key: 'dron', label: 'Apex Drone', file: 'dron.glb', size: 0.7, y: 1.7, hover: 0.08 },
   { key: 'wrench', label: 'High Wrench', file: 'wrench.glb', size: 0.8, y: 0.02 },
-  { key: 'pilar-story', label: 'Pilar Story', file: 'pilar-story.glb', size: 1.5, spin: 0.25 },
-  { key: 'pilar-showcase', label: 'Pilar Showcase', file: 'pilar-showcase.glb', size: 1.5, spin: 0.25 },
-  { key: 'pilar-spark', label: 'Pilar Spark', file: 'pilar-spark.glb', size: 1.5, spin: 0.25 },
-  { key: 'pilar-stage', label: 'Pilar Stage', file: 'pilar-stage.glb', size: 1.5, spin: 0.25 },
-  { key: 'pilar-system', label: 'Pilar System', file: 'pilar-system.glb', size: 1.5, spin: 0.25 },
-  { key: 'pilar-synthesize', label: 'Pilar Synthesize', file: 'pilar-synthesize.glb', size: 1.5, spin: 0.25 },
+  { key: 'pilar-story', label: 'Pilar Story', file: '/packs/sgx/Story_opt.glb', size: 1.5, spin: 0.25 },
+  { key: 'pilar-showcase', label: 'Pilar Showcase', file: '/packs/sgx/Showcase_opt.glb', size: 1.5, spin: 0.25 },
+  { key: 'pilar-spark', label: 'Pilar Spark', file: '/packs/sgx/Spark_Opt.glb', size: 1.5, spin: 0.25 },
+  { key: 'pilar-stage', label: 'Pilar Stage', file: '/packs/sgx/Stage_opt.glb', size: 1.5, spin: 0.25 },
+  { key: 'pilar-system', label: 'Pilar System', file: '/packs/sgx/System_opt.glb', size: 1.5, spin: 0.25 },
+  { key: 'pilar-synthesize', label: 'Pilar Synthesize', file: '/packs/sgx/Synthesize_opt.glb', size: 1.5, spin: 0.25 },
   { key: 'gremio', label: 'SGX Guild', file: 'gremio.glb', size: 1.1, y: 0.9, spin: 0.4 },
   { key: 'pedestal', label: 'Pedestal', prim: 'cyl' },
   { key: 'cubo', label: 'Cubo', prim: 'box' },

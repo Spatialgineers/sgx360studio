@@ -18,14 +18,14 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
    ===================================================================== */
 
 const MUXERS = {
-  mp4: 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.mjs',
-  webm: 'https://cdn.jsdelivr.net/npm/webm-muxer@5.1.4/build/webm-muxer.mjs',
+  mp4: '/vendor/mp4-muxer.mjs',
+  webm: '/vendor/webm-muxer.mjs',
 };
 
-// Modelos incluidos. En un hosting normal salen de la carpeta assets/; al publicar como artifact,
-// build.py pone aquí la dirección que le dio la plataforma a cada archivo.
+// Modelos incluidos. Los propios de la escena salen de assets/; los de la marca (ícono y pilares) son los
+// de la biblioteca común del Studio en /packs/sgx, la misma que usan el 360 y FOOH.
 const ASSET_URLS = /*__ASSETS__*/{};
-const assetUrl = (name) => ASSET_URLS[name] || `assets/${name}`;
+const assetUrl = (name) => ASSET_URLS[name] || (name[0] === '/' ? name : `assets/${name}`);
 
 const PILLARS = [
   ['SGX.Story', '#32527B'], ['SGX.Showcase', '#00DDFF'], ['SGX.Spark', '#B87000'],

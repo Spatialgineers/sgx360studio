@@ -785,10 +785,10 @@ setTimeout(function(){ if(!window.__fooh){ var m=document.getElementById('bootms
 </script>
 <script type="importmap">
 {"imports":{
-  "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
-  "fflate":"https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js",
-  "mp4-muxer":"https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.mjs"
+  "three":"/vendor/three/three.module.js",
+  "three/addons/":"/vendor/three/jsm/",
+  "fflate":"/vendor/fflate.js",
+  "mp4-muxer":"/vendor/mp4-muxer.mjs"
 }}
 </script>
 <script type="module">
@@ -4395,8 +4395,8 @@ function matmulND(A, B) {
 }
 
 /* ------------------------------------------------------------------ gente delante: solo recortes ya guardados o importados con un análisis (la detección con modelos se quitó: pesaba 56 MB) */
-function loadScript(src) { return new Promise((res, rej) => { if ([...document.scripts].some(s => s.src === src)) return res(); const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('No se pudo cargar ' + src)); document.head.append(s); }); }
-const TFJS_URL = window.TFJS_LOCAL || 'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js';
+function loadScript(src) { return new Promise((res, rej) => { src = new URL(src, location.href).href; if ([...document.scripts].some(s => s.src === src)) return res(); const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('No se pudo cargar ' + src)); document.head.append(s); }); }
+const TFJS_URL = '/vendor/tf.min.js';
 const srcCv2 = document.createElement('canvas');
 function srcCanvas(source, w, h) { if (source instanceof HTMLCanvasElement) return source; const s = Math.min(1, 2048 / Math.max(w, h)); srcCv2.width = Math.round(w * s); srcCv2.height = Math.round(h * s); srcCv2.getContext('2d').drawImage(source, 0, 0, srcCv2.width, srcCv2.height); return srcCv2; }
 

@@ -1,18 +1,10 @@
 /* SGX Studio · shell. SGX Design System v2026.10 (tokens de summitxr src/styles/sgx-design-system.css):
    HUD oscuro, radio 0, cortes de 45° (15 px paneles, 10 px botones), un solo color de acción (amarillo),
    cian solo para telemetría. Fuentes: Orbitron (títulos), Chakra Petch (HUD), Exo 2 (texto), Share Tech Mono (datos). */
-:root {
-  --SGX_Blue: #32527b; --SGX_Grey: #888888; --SGX_Dark_Grey: #333333; --SGX_Yellow: #fdcc0d; --SGX_Orange: #b87000;
-  --SGX_Cyan: #00ddff; --SGX_Neon_Orange: #ffbb00; --SGX_Metal_Dark: #1a1a1a; --SGX_Black_Base: #050505; --SGX_White: #ffffff;
-  --surface: var(--SGX_Metal_Dark); --panel: rgba(26, 26, 26, .6); --panel-solid: rgba(20, 20, 20, .96); --panel-line: rgba(50, 82, 123, .5);
-  --line: var(--SGX_Dark_Grey); --ink: var(--SGX_White); --ink-muted: var(--SGX_Grey); --telemetry: var(--SGX_Cyan);
-  --action: var(--SGX_Yellow); --on-action: var(--SGX_Black_Base); --alert: var(--SGX_Neon_Orange); --focus-ring: var(--SGX_Cyan);
-  --space-xs: 5px; --space-sm: 10px; --space-md: 15px; --space-lg: 20px; --space-xl: 40px;
-  --cut-lg: 15px; --cut-md: 10px; --glow-action: 0 0 15px rgba(253, 204, 13, .5);
-  --f-display: "Orbitron", ui-monospace, monospace; --f-hud: "Chakra Petch", ui-monospace, monospace;
-  --f-body: "Exo 2", system-ui, sans-serif; --f-mono: "Share Tech Mono", ui-monospace, monospace;
+:root {   /* colores, tipografías y cortes: /sgx-tokens.css. Aquí solo los nombres cortos del shell. */
+  --action: var(--action-line); --alert: var(--alert-line);
+  --f-display: var(--font-display); --f-hud: var(--font-hud); --f-body: var(--font-body); --f-mono: var(--font-mono);
   --top-h: 56px;
-  color-scheme: dark;
 }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }

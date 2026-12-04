@@ -8,18 +8,7 @@
 @font-face{font-family:"Disket Mono";src:url("Orbitron-Regular.woff") format("woff");font-weight:400;font-display:swap}
 @font-face{font-family:"Disket Mono";src:url("Orbitron-Bold.woff") format("woff");font-weight:700;font-display:swap}
 @font-face{font-family:"Arian LT Demi";src:url("SpaceGrotesk-Medium.woff") format("woff");font-weight:400;font-display:swap}
-:root{
-  --SGX_Blue:#32527b;--SGX_Grey:#888888;--SGX_Dark_Grey:#333333;--SGX_Yellow:#fdcc0d;--SGX_Orange:#b87000;--SGX_Cyan:#00ddff;
-  --SGX_Neon_Orange:#ffbb00;--SGX_Metal_Dark:#1a1a1a;--SGX_Black_Base:#050505;--SGX_White:#ffffff;--SGX_Cream:#fff9e2;
-  --surface:var(--SGX_Metal_Dark);--panel:rgba(26,26,26,.6);--panel-line:rgba(50,82,123,.5);--line:var(--SGX_Dark_Grey);
-  --ink:var(--SGX_White);--ink-muted:var(--SGX_Grey);--action-line:var(--SGX_Yellow);--action-tint:rgba(253,204,13,.05);
-  --on-action:var(--SGX_Black_Base);--ground-tint:rgba(184,112,0,.05);--telemetry:var(--SGX_Cyan);--alert-line:var(--SGX_Neon_Orange);
-  --on-alert:var(--SGX_Black_Base);--brand-tag:rgba(255,255,255,.4);--focus-ring:var(--SGX_Cyan);--disabled:var(--SGX_Grey);
-  --font-display:"Orbitron",system-ui,sans-serif;--font-hud:"Orbitron",system-ui,sans-serif;
-  --font-body:"Space Grotesk",system-ui,sans-serif;--font-mono:"Space Grotesk",ui-monospace,monospace;
-  --space-xs:5px;--space-sm:10px;--space-md:15px;--space-lg:20px;--space-xl:40px;--cut-lg:15px;--cut-md:10px;
-  --glow-action:0 0 15px rgba(253,204,13,.5);--blur-panel:10px;--opacity-brand-tag:.4;--z-canvas:0;--z-hud:10;--radius-round:50%;
-}
+/* Las variables de marca llegan de app/sgx-tokens.css: el build las pone delante de este archivo. */
 :root{color-scheme:dark}
 .sgx-panel,.sgx-btn,.sgx-alert{border:1px solid var(--sgx-edge);
   background:linear-gradient(135deg,transparent calc(50% - .5px),var(--sgx-edge) calc(50% - .5px),var(--sgx-edge) calc(50% + 1.2px),transparent calc(50% + 1.2px)) top left/var(--sgx-cut) var(--sgx-cut) no-repeat border-box,

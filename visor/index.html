@@ -9,17 +9,16 @@
 <link rel="icon" href="sgx-icon-y.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Chakra+Petch:wght@400;600&family=Exo+2:wght@400;600&family=Share+Tech+Mono&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Chakra+Petch:wght@400;500;600;700&family=Exo+2:wght@400;500;600;700&family=Share+Tech+Mono&display=swap">
+<link rel="stylesheet" href="/sgx-tokens.css">
 <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js"></script>
 <style>
 /* SGX Design System v2026.10: HUD oscuro, radio 0, corte de 45°, amarillo solo para acción, cian para telemetría. */
-:root{
-  --SGX_Blue:#32527b;--SGX_Yellow:#fdcc0d;--SGX_Orange:#b87000;--SGX_Cyan:#00ddff;--SGX_Neon_Orange:#ffbb00;--SGX_Grey:#888888;
-  --SGX_Dark_Grey:#333333;--SGX_Metal_Dark:#1a1a1a;--SGX_Black_Base:#050505;
-  --panel:rgba(26,26,26,.72);--panel-line:rgba(50,82,123,.5);--ink:#fff;--muted:var(--SGX_Grey);
-  --f-display:"Orbitron",ui-monospace,monospace;--f-hud:"Chakra Petch",ui-monospace,monospace;--f-body:"Exo 2",system-ui,sans-serif;--f-mono:"Share Tech Mono",ui-monospace,monospace;
-  --cut:15px;--cut-sm:10px;color-scheme:dark;
+:root{   /* marca: /sgx-tokens.css. Aquí solo los nombres cortos del visor. */
+  --panel:rgba(26,26,26,.72);--muted:var(--SGX_Grey);
+  --f-display:var(--font-display);--f-hud:var(--font-hud);--f-body:var(--font-body);--f-mono:var(--font-mono);
+  --cut:var(--cut-lg);--cut-sm:var(--cut-md);
 }
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}

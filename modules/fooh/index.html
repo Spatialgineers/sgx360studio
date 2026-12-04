@@ -1,23 +1,18 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>FOOH Lab</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap">
 <style>
 /* FOOH Lab 2.0 · SGX design system. Four steps (Lugar, Crear, Animar, Compartir), Simple/Pro, Claude inside.
    Desktop = top bar with stepper | viewport | panel, timeline below. Phone = top, stepper, viewport, timeline, panel sheet. Dark only (compositing tool). */
-:root{
-  --surface:#1a1a1a; --bg:#121212; --panel:#1a1a1a; --panel-strong:rgba(26,26,26,.97); --panel-line:rgba(50,82,123,.5);
-  --raised:#111111; --raised2:#202020; --line:#333333; --line2:#4a4a4a;
-  --text:#ffffff; --ink:#ffffff; --muted:#9a9a9a; --faint:#6a6a6a;
-  --blue:#32527b; --blue-hi:#00ddff; --yellow:#fdcc0d; --yellow-ink:#050505; --copper:#b87000; --gray:#888888;
-  --cyan:#00ddff; --alert:#ffbb00;
-  --x:#00ddff; --y:#ffffff; --ok:#00ddff; --warn:#ffbb00; --bad:#ff5d5d;
-  --f-display:"Orbitron",ui-monospace,monospace;
-  --f-ui:"Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --f-mono:"Roboto Mono",ui-monospace,"SF Mono",Menlo,monospace;
-  --cut:8px; --cut-lg:14px; --r:0;
-  --glow:0 0 15px rgba(253,204,13,.5);
+:root{   /* marca: app/sgx-tokens.css (el build lo pone delante). Aquí solo los nombres propios de FOOH. */
+  --bg:#121212; --panel:#1a1a1a; --panel-strong:rgba(26,26,26,.97);
+  --raised:#111111; --raised2:#202020; --line2:#4a4a4a;
+  --text:var(--ink); --muted:#9a9a9a; --faint:#6a6a6a;
+  --blue:var(--SGX_Blue); --blue-hi:var(--SGX_Cyan); --yellow:var(--SGX_Yellow); --yellow-ink:var(--SGX_Black_Base); --copper:var(--SGX_Orange); --gray:var(--SGX_Grey);
+  --cyan:var(--SGX_Cyan); --alert:var(--SGX_Neon_Orange);
+  --x:var(--SGX_Cyan); --y:#ffffff; --ok:var(--SGX_Cyan); --warn:var(--SGX_Neon_Orange); --bad:#ff5d5d;
+  --f-display:var(--font-display); --f-ui:var(--font-body); --f-mono:var(--font-mono);
+  --cut:var(--cut-md); --r:0;
+  --glow:var(--glow-action);
   color-scheme:dark;
 }
 html{height:100%;box-sizing:border-box}
@@ -378,13 +373,13 @@ body[data-mode="ia"] #claude{border-left:1px solid var(--panel-line)}
 .sugs.one{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .sugs.one::-webkit-scrollbar{display:none}
 .sugs.one .sug{flex:none;white-space:nowrap}
-.clmodes{display:flex;gap:4px;margin-bottom:6px}.clmodes button{flex:1;min-height:30px;border:1px solid var(--line2);background:transparent;color:#aaa;font:600 10px/1 'Roboto Mono',monospace;letter-spacing:.06em;text-transform:uppercase}
+.clmodes{display:flex;gap:4px;margin-bottom:6px}.clmodes button{flex:1;min-height:30px;border:1px solid var(--line2);background:transparent;color:#aaa;font:600 10px/1 'Share Tech Mono',monospace;letter-spacing:.06em;text-transform:uppercase}
 .clmodes button[aria-pressed=true]{border-color:var(--y,#fdcc0d);color:var(--y,#fdcc0d)}
 .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin-top:8px}
 .vcard{position:relative;display:flex;flex-direction:column;gap:3px;text-align:left;border:1px solid var(--line2);background:#0d0d0d;padding:4px;color:#ddd;cursor:pointer}
 .vcard[aria-pressed=true]{border-color:var(--y,#fdcc0d);box-shadow:0 0 0 1px var(--y,#fdcc0d)}
 .vcard img{width:100%;aspect-ratio:9/16;object-fit:cover;background:#000;display:block}
-.vcard b{font:700 10.5px/1.2 'Space Grotesk',sans-serif;text-transform:uppercase;letter-spacing:.03em}.vcard small{font-size:10.5px;color:#999;line-height:1.3}
+.vcard b{font:700 10.5px/1.2 'Exo 2',sans-serif;text-transform:uppercase;letter-spacing:.03em}.vcard small{font-size:10.5px;color:#999;line-height:1.3}
 .vcard .vx{position:absolute;top:2px;right:2px;width:22px;height:22px;display:grid;place-items:center;background:#000a;color:#fff;font-size:14px}
 .msg .acts .ib{min-height:32px;font-size:10px;padding:0 10px}
 body[data-mode="ia"] #claude .hd{display:none}
@@ -1033,7 +1028,7 @@ const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
 /* ------------------------------------------------------------------ fonts / brand textures */
 const ORBITRON = new Font(JSON.parse($('#font-orbitron').textContent));
-async function fontsReady() { try { await Promise.race([Promise.all([document.fonts.load('900 64px Orbitron'), document.fonts.load('600 20px "Space Grotesk"')]), new Promise(r => setTimeout(r, 2500))]); } catch (e) { } }
+async function fontsReady() { try { await Promise.race([Promise.all([document.fonts.load('900 64px Orbitron'), document.fonts.load('600 20px "Exo 2"')]), new Promise(r => setTimeout(r, 2500))]); } catch (e) { } }
 
 function labelCanvas(text = 'SGX', sub = 'SPATIALGINEERS') {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
@@ -1747,13 +1742,13 @@ function drawOverlay() {
   if (viewMode === 'final' && tab !== 'ventana' && S.plate) { if (titlesOn()) drawTitles(octx, VW, VH, T); drawSafe(octx, VW, VH); return; }
   if (viewMode !== 'edit' || tab === 'ventana') return;
   if (!S.plate) {
-    octx.fillStyle = 'rgba(255,255,255,.7)'; octx.font = '600 14px "Space Grotesk", system-ui'; octx.textAlign = 'center';
+    octx.fillStyle = 'rgba(255,255,255,.7)'; octx.font = '600 14px "Exo 2", system-ui'; octx.textAlign = 'center';
     octx.fillText('Sube una foto o video del lugar para empezar', VW / 2, VH / 2); octx.textAlign = 'left'; return;
   }
   const M = S.match;
   if (tab === 'match') {
     // horizon
-    const hz = horizonPx(); if (hz) { drawLine(hz[0], hz[1], 'rgba(253,204,13,.75)', 1.5, [8, 6]); octx.fillStyle = 'rgba(253,204,13,.95)'; octx.font = '500 10px "Roboto Mono", monospace'; octx.fillText('HORIZONTE', 10, Math.min(VH - 6, Math.max(14, lerp(hz[0][1], hz[1][1], 10 / VW) - 6))); }
+    const hz = horizonPx(); if (hz) { drawLine(hz[0], hz[1], 'rgba(253,204,13,.75)', 1.5, [8, 6]); octx.fillStyle = 'rgba(253,204,13,.95)'; octx.font = '500 10px "Share Tech Mono", monospace'; octx.fillText('HORIZONTE', 10, Math.min(VH - 6, Math.max(14, lerp(hz[0][1], hz[1][1], 10 / VW) - 6))); }
     if (M.mode !== 'manual') {
       const L = M.mode === 'quad' ? quadToLines(M.quad) : M.lines;
       const st = matchStatus;
@@ -1771,7 +1766,7 @@ function drawOverlay() {
         octx.beginPath(); octx.moveTo(x, y - r); octx.lineTo(x + r, y); octx.lineTo(x, y + r); octx.lineTo(x - r, y); octx.closePath();
         octx.fillStyle = isO ? '#fdcc0d' : (hd.kind === 'l' ? (hd.i < 4 ? '#00ddff' : '#ffffff') : '#ffffff'); octx.fill();
         octx.lineWidth = 2; octx.strokeStyle = '#050505'; octx.stroke();
-        if (isO) { octx.fillStyle = '#fdcc0d'; octx.font = '500 10px "Roboto Mono", monospace'; octx.fillText('0', x + r + 4, y - r); }
+        if (isO) { octx.fillStyle = '#fdcc0d'; octx.font = '500 10px "Share Tech Mono", monospace'; octx.fillText('0', x + r + 4, y - r); }
       }
     }
     if (loupe) drawLoupe(loupe.x, loupe.y);
@@ -1780,7 +1775,7 @@ function drawOverlay() {
     const c = cropRect(); const x = c[0] * VW, y = c[1] * VH, w = c[2] * VW, h = c[3] * VH;
     octx.fillStyle = 'rgba(5,8,12,.55)'; octx.beginPath(); octx.rect(0, 0, VW, VH); octx.rect(x, y, w, h); octx.fill('evenodd');
     octx.strokeStyle = 'rgba(253,204,13,.85)'; octx.lineWidth = 1.5; octx.strokeRect(x + .75, y + .75, w - 1.5, h - 1.5);
-    octx.fillStyle = 'rgba(253,204,13,.95)'; octx.font = '500 10px "Roboto Mono", monospace'; octx.fillText(S.out.aspect.toUpperCase() + ' · SALIDA', x + 8, y + 16);
+    octx.fillStyle = 'rgba(253,204,13,.95)'; octx.font = '500 10px "Share Tech Mono", monospace'; octx.fillText(S.out.aspect.toUpperCase() + ' · SALIDA', x + 8, y + 16);
   }
   if (sunPick) drawSunPick();
 }
@@ -1789,7 +1784,7 @@ function drawSunPick() {
   if (P[1]) { drawLine(P[0], P[1], 'rgba(5,5,5,.6)', 5); drawLine(P[0], P[1], '#fdcc0d', 2, [7, 5]); }
   if (P[2]) drawLine(P[0], P[2], '#00ddff', 2);
   P.forEach((p, i) => dia(p, i === 0 ? '#ffffff' : i === 1 ? '#fdcc0d' : '#00ddff'));
-  octx.font = '500 10px "Roboto Mono", monospace'; octx.fillStyle = '#fdcc0d'; ['BASE', 'SOMBRA', 'PUNTA'].forEach((t, i) => P[i] && octx.fillText(t, P[i][0] + 13, P[i][1] + 4));
+  octx.font = '500 10px "Share Tech Mono", monospace'; octx.fillStyle = '#fdcc0d'; ['BASE', 'SOMBRA', 'PUNTA'].forEach((t, i) => P[i] && octx.fillText(t, P[i][0] + 13, P[i][1] + 4));
 }
 function horizonPx() {
   if (S.match.mode !== 'manual' && matchStatus.ok && matchStatus.vp1 && matchStatus.vp2) {
@@ -3667,12 +3662,12 @@ async function gfxWordmark() {
   g.lineWidth = 8; const sg = g.createLinearGradient(0, 0, 2048, 0); sg.addColorStop(0, '#4b78ad'); sg.addColorStop(.5, '#9cc0e8'); sg.addColorStop(1, '#32527b'); g.strokeStyle = sg; g.stroke();
   try { const im = await loadImg(SGXLIB.logos.y); g.drawImage(im, 70, 70, 420, 420); } catch (e) { }
   g.fillStyle = '#fdcc0d'; g.font = '800 132px Orbitron, "Arial Black", sans-serif'; g.textBaseline = 'middle'; g.fillText('SPATIALGINEERS', 540, 240);
-  g.fillStyle = '#c3cfdc'; g.font = '600 52px "Space Grotesk", Arial, sans-serif'; g.fillText('Ingeniando imaginación, construyendo realidades.', 548, 380);
+  g.fillStyle = '#c3cfdc'; g.font = '600 52px "Exo 2", Arial, sans-serif'; g.fillText('Ingeniando imaginación, construyendo realidades.', 548, 380);
   return c;
 }
 async function gfxTagline() {
   const c = document.createElement('canvas'); c.width = 2000; c.height = 520; const g = c.getContext('2d');
-  g.textBaseline = 'alphabetic'; g.fillStyle = '#ffffff'; g.font = '700 132px "Space Grotesk", Arial, sans-serif';
+  g.textBaseline = 'alphabetic'; g.fillStyle = '#ffffff'; g.font = '700 132px "Exo 2", Arial, sans-serif';
   g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 24; g.shadowOffsetY = 8;
   g.fillText('Ingeniando imaginación,', 40, 190); g.fillText('construyendo realidades.', 40, 380);
   g.shadowBlur = 0; g.shadowOffsetY = 0; g.fillStyle = '#fdcc0d'; g.fillRect(44, 430, 560, 22);
@@ -4627,7 +4622,7 @@ function drawTitles(g, W, H, t) {
     const a = Math.min(ease((t - ti.t0) / .35), ease((ti.t1 - t) / .3));
     const style = ti.style || 'sgx', size = (ti.size || 1) * (style === 'clean' ? 64 : 72) * u;
     g.save(); g.globalAlpha = a; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-    g.font = style === 'clean' ? `700 ${size}px "Space Grotesk", system-ui, sans-serif` : `900 ${size}px Orbitron, "Arial Black", sans-serif`;
+    g.font = style === 'clean' ? `700 ${size}px "Exo 2", system-ui, sans-serif` : `900 ${size}px Orbitron, "Arial Black", sans-serif`;
     const lines = wrapText(g, style === 'clean' ? ti.text : String(ti.text).toUpperCase(), W * .84), lh = size * 1.12;
     const subSize = size * .42, blockH = lines.length * lh + (ti.sub ? subSize * 1.6 : 0);
     let y = ti.pos === 'top' ? H * .14 + size : ti.pos === 'center' ? H / 2 - blockH / 2 + size : H * .73 - blockH + size;
@@ -4640,7 +4635,7 @@ function drawTitles(g, W, H, t) {
     }
     g.shadowBlur = 0; g.shadowOffsetY = 0;
     if (style === 'sgx') { const bw = Math.min(W * .3, 260 * u) * a; g.fillStyle = '#fdcc0d'; g.fillRect(W / 2 - bw / 2, y - lh + size * .32, bw, 8 * u); }
-    if (ti.sub) { g.font = `500 ${subSize}px "Space Grotesk", system-ui, sans-serif`; g.fillStyle = 'rgba(255,255,255,.92)'; g.fillText(ti.sub, W / 2, y - lh + size * .32 + subSize * 1.8); }
+    if (ti.sub) { g.font = `500 ${subSize}px "Exo 2", system-ui, sans-serif`; g.fillStyle = 'rgba(255,255,255,.92)'; g.fillText(ti.sub, W / 2, y - lh + size * .32 + subSize * 1.8); }
     g.restore();
   }
   const E = S.endcard;
@@ -4654,7 +4649,7 @@ function drawTitles(g, W, H, t) {
     const ts = 64 * u; g.font = `900 ${ts}px Orbitron, "Arial Black", sans-serif`; g.fillStyle = '#fff';
     let y = H / 2 + ls * .45; for (const ln of wrapText(g, String(E.title || 'SPATIALGINEERS').toUpperCase(), W * .84)) { g.fillText(ln, W / 2, y); y += ts * 1.1; }
     g.fillStyle = '#fdcc0d'; g.fillRect(W / 2 - 110 * u * a, y - ts * .6, 220 * u * a, 7 * u);
-    if (E.sub) { g.font = `500 ${ts * .46}px "Space Grotesk", system-ui, sans-serif`; g.fillStyle = 'rgba(255,255,255,.9)'; g.fillText(E.sub, W / 2, y + ts * .25); }
+    if (E.sub) { g.font = `500 ${ts * .46}px "Exo 2", system-ui, sans-serif`; g.fillStyle = 'rgba(255,255,255,.9)'; g.fillText(E.sub, W / 2, y + ts * .25); }
     g.restore();
   }
 }
@@ -4668,7 +4663,7 @@ function drawSafe(g, W, H) {
   g.save(); g.fillStyle = 'rgba(255,187,0,.16)'; g.strokeStyle = 'rgba(255,187,0,.85)'; g.setLineDash([6, 5]); g.lineWidth = 1.5;
   const R = (x, y, w, hh) => { g.fillRect(x, y, w, hh); g.strokeRect(x + .5, y + .5, w - 1, hh - 1); };
   R(0, 0, W, H * z.top); R(0, H * (1 - z.bottom), W, H * z.bottom); R(W * (1 - z.right), H * z.rightFrom, W * z.right, H * (1 - z.bottom - z.rightFrom));
-  g.setLineDash([]); g.fillStyle = 'rgba(255,187,0,.95)'; g.font = '500 10px "Roboto Mono", monospace'; g.fillText('UI ' + z.label + ' · ZONA OCUPADA', 8, H * z.top + 14);
+  g.setLineDash([]); g.fillStyle = 'rgba(255,187,0,.95)'; g.font = '500 10px "Share Tech Mono", monospace'; g.fillText('UI ' + z.label + ' · ZONA OCUPADA', 8, H * z.top + 14);
   g.restore();
 }
 function titleCtl() {

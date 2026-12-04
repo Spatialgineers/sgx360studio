@@ -23,7 +23,11 @@ const read = (p) => fs.readFileSync(p, 'utf8');
 const b64 = (p) => fs.readFileSync(p).toString('base64');
 const cp = (a, b, filter) => fs.cpSync(a, b, { recursive: true, filter });
 const write = (p, s) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, s); };
-const withRuntime = (html, mod) => html.replace(/<head[^>]*>/i, (m) => `${m}<script src="/runtime.js" data-module="${mod}"></script>`);
+// Un solo diseño: cada formato recibe las mismas variables (app/sgx-tokens.css) y las mismas tipografías antes de su propio CSS.
+const FONTS = 'https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Chakra+Petch:wght@400;500;600;700&family=Exo+2:wght@400;500;600;700&family=Share+Tech+Mono&display=swap';
+const TOKENS = read(path.join(ROOT, 'app', 'sgx-tokens.css'));
+const DESIGN = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${FONTS}"><style id="sgx-tokens">${TOKENS}</style>`;
+const withRuntime = (html, mod) => html.replace(/<head[^>]*>/i, (m) => `${m}<script src="/runtime.js" data-module="${mod}"></script>${DESIGN}`);
 
 async function build360() {
   const W = path.join(ROOT, 'modules', 'sgx360');
@@ -37,7 +41,7 @@ async function build360() {
   const style = html.match(/<style>([\s\S]*?)<\/style>/)[1];
   let body = html.match(/<body>([\s\S]*?)<script type="module"/)[1];
   let css = read(path.join(W, 'brand', 'brand.css'));
-  for (const f of ['Orbitron-Regular.woff', 'Orbitron-Bold.woff', 'SpaceGrotesk-Regular.woff', 'SpaceGrotesk-Medium.woff', 'SpaceGrotesk-Bold.woff']) {
+  for (const f of ['Orbitron-Regular.woff', 'Orbitron-Bold.woff', 'SpaceGrotesk-Regular.woff', 'SpaceGrotesk-Medium.woff', 'SpaceGrotesk-Bold.woff']) {   // para el texto que se pinta en el video; la interfaz usa las de DESIGN
     css = css.replace(`url("${f}")`, `url(data:font/woff;base64,${b64(path.join(W, 'brand', f))})`);
   }
   const brand = {};

@@ -1,0 +1,20 @@
+/* SGX Design System · variables únicas del SGX Studio. Las usan el shell, el visor y los tres formatos
+   (el build las mete en cada uno). Un color o una tipografía se cambia aquí y en ningún otro sitio.
+   HUD oscuro, radio 0, cortes de 45° (15 px paneles, 10 px botones), amarillo solo para acción, cian para telemetría. */
+:root {
+  --SGX_Blue: #32527b; --SGX_Grey: #888888; --SGX_Dark_Grey: #333333; --SGX_Yellow: #fdcc0d; --SGX_Orange: #b87000;
+  --SGX_Cyan: #00ddff; --SGX_Neon_Orange: #ffbb00; --SGX_Metal_Dark: #1a1a1a; --SGX_Black_Base: #050505;
+  --SGX_White: #ffffff; --SGX_Cream: #fff9e2;
+  --surface: var(--SGX_Metal_Dark); --panel: rgba(26, 26, 26, .6); --panel-solid: rgba(20, 20, 20, .96);
+  --panel-line: rgba(50, 82, 123, .5); --line: var(--SGX_Dark_Grey);
+  --ink: var(--SGX_White); --ink-muted: #a3a3a3; --disabled: #6b6b6b;
+  --action-line: var(--SGX_Yellow); --action-tint: rgba(253, 204, 13, .05); --on-action: var(--SGX_Black_Base);
+  --ground-tint: rgba(184, 112, 0, .05); --telemetry: var(--SGX_Cyan); --alert-line: var(--SGX_Neon_Orange);
+  --on-alert: var(--SGX_Black_Base); --focus-ring: var(--SGX_Cyan); --brand-tag: rgba(255, 255, 255, .4);
+  --font-display: "Orbitron", ui-monospace, monospace; --font-hud: "Chakra Petch", ui-monospace, monospace;
+  --font-body: "Exo 2", system-ui, sans-serif; --font-mono: "Share Tech Mono", ui-monospace, monospace;
+  --space-xs: 5px; --space-sm: 10px; --space-md: 15px; --space-lg: 20px; --space-xl: 40px;
+  --cut-lg: 15px; --cut-md: 10px; --glow-action: 0 0 15px rgba(253, 204, 13, .5);
+  --blur-panel: 10px; --opacity-brand-tag: .4; --z-canvas: 0; --z-hud: 10; --radius-round: 50%;
+  color-scheme: dark;
+}
